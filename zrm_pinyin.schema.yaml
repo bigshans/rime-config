@@ -30,6 +30,7 @@ engine:
     - key_binder
     - speller
     - punctuator
+    - lua_processor@prediction_guard_processor
     - selector
     - navigator
     - express_editor
@@ -48,7 +49,7 @@ engine:
     - lua_translator@time_translator
     - lua_translator@week_translator
     # - table_translator@custom_phrase
-    - table_translator@english
+    # - table_translator@english
     - lua_translator@english_limit
     - script_translator
   filters:
@@ -58,6 +59,7 @@ engine:
     # - lua_filter@w2c_filter
     - uniquifier
     - lua_filter@drop_duplicate_filter
+    - lua_filter@dynamic_freq_filter
     - lua_filter@secondary_code_filter
 
 custom_phrase:

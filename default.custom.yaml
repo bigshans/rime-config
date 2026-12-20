@@ -7,10 +7,10 @@
 patch:
   menu/page_size: 9
   custom_phrase/enable_completion: true
-  # ascii_composer/switch_key:
+  ascii_composer/switch_key:
     # Shift_L: noop
     # Shift_R: noop
-    # Control_L: commit_text
+    Control_L: commit_text
     # Control_R: inline_ascii
     # Caps_Lock: clear
     # Eisu_toggle: clear

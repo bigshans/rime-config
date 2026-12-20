@@ -1,8 +1,9 @@
+backup_config_files: true
 distribution_code_name: "fcitx-rime"
 distribution_name: Rime
-distribution_version: 5.1.13
+distribution_version: 5.1.17
 install_time: "Sat Jan 26 21:17:18 2019"
 installation_id: "db60737d-968e-4e89-83d1-841eace75b82"
-rime_version: 1.16.1
+rime_version: 1.18.0
 sync_dir: "/home/aerian/文档/yandex/rime"
-update_time: "Tue Mar 24 19:58:43 2026"
+update_time: "Sun Dec 20 17:15:45 2026"

@@ -18,6 +18,11 @@ emoji_translator = emoji.translator
 remove_duplicate_filter = require("remove_duplicate")
 w2c_filter = require("w2c")
 drop_duplicate_filter = require("drop_duplicate")
+dynamic_freq_filter = require("dynamic_freq")
+-- ]]
+
+-- processor [[
+prediction_guard_processor = require("prediction_guard")
 -- ]]
 
 local english = require("english")

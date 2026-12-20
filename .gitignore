@@ -5,5 +5,8 @@ trash/
 *.userdb.txt
 .place_holder
 *.bin
+*.gram
+adaptive_freq.tsv
+adaptive_freq.tsv.tmp
 user.yaml
 install.yaml

@@ -1,0 +1,51 @@
+-- 联想候选出现时（输入为空），方向键/翻页键直接放行给应用，
+-- 顺便关掉当前联想候选，避免必须先按 Esc/退格取消才能移动光标。
+
+local M = {}
+
+local FREE_KEYS = {
+    [0xff51] = true, -- Left
+    [0xff52] = true, -- Up
+    [0xff53] = true, -- Right
+    [0xff54] = true, -- Down
+    [0xff50] = true, -- Home
+    [0xff57] = true, -- End
+    [0xff55] = true, -- Page_Up
+    [0xff56] = true, -- Page_Down
+    [0xff95] = true, -- KP_Home
+    [0xff96] = true, -- KP_Left
+    [0xff97] = true, -- KP_Up
+    [0xff98] = true, -- KP_Right
+    [0xff99] = true, -- KP_Down
+    [0xff9a] = true, -- KP_Page_Up
+    [0xff9b] = true, -- KP_Page_Down
+    [0xff9c] = true, -- KP_End
+}
+
+function M.init(env)
+end
+
+function M.func(key, env)
+    if key:release() or not FREE_KEYS[key.keycode] then
+        return 2 -- kNoop
+    end
+    local ctx = env.engine.context
+    -- 只有“输入为空但菜单还在”才是联想候选状态
+    if ctx.input ~= "" or not ctx:has_menu() then
+        return 2 -- kNoop
+    end
+    local comp = ctx.composition
+    if comp and not comp:empty() then
+        local back = comp:back()
+        if back and back:has_tag("prediction") then
+            comp:pop_back()
+        end
+    end
+    -- kRejected：让 fcitx 把这个方向键交给应用，而不是被候选菜单吃掉
+    return 0
+end
+
+function M.fini(env)
+end
+
+return M

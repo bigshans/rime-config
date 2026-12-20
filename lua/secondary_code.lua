@@ -24,44 +24,51 @@ function SecondaryFilter.init(env)
     env.dict_name = dict_name
 end
 
+local codeCache = {}
+
 local function reverseLookup(env, word)
+    local cached = codeCache[word]
+    if cached ~= nil then
+        return cached or nil
+    end
     local code_str = db.openLookup("zrm_pinyin.extended"):lookup(word)
     if not code_str or code_str == '' then
+        codeCache[word] = false
         return nil
     end
 
     local code_list = my_split(code_str, ' ')
     local c = my_split(code_list[1], ';')
-    if #c == 1 then
-        return c[1]
-    end
-    return c[2]
+    local result = #c == 1 and c[1] or c[2]
+    codeCache[word] = result or false
+    return result
+end
+
+-- 判断一个字符是否为中文（CJK Unified Ideographs 范围）
+local function isChineseChar(ch)
+    local code = utf8.codepoint(ch)
+    return (code >= 0x4E00 and code <= 0x9FFF)
+        or (code >= 0x3400 and code <= 0x4DBF) -- 扩展A
+        or (code >= 0x20000 and code <= 0x2A6DF) -- 扩展B
+        or (code >= 0x2A700 and code <= 0x2B73F) -- 扩展C
+        or (code >= 0x2B740 and code <= 0x2B81F) -- 扩展D
+        or (code >= 0x2B820 and code <= 0x2CEAF) -- 扩展E
 end
 
 function SecondaryFilter.func(input, env)
-    print('---------------')
     for cand in input:iter() do
-        print('type', cand.text, cand:get_dynamic_type())
-        if cand:get_dynamic_type() == 'Simple' then
+        local dtype = cand:get_dynamic_type()
+        if dtype == 'Simple' then
             yield(cand)
             goto continue
         end
         local codeComment = cand.comment
         local comment = cand.comment
-        if utf8.len(cand.text) >= 2 or utf8.len(comment) == 0 then
+        local textlen = utf8.len(cand.text)
+        local commentlen = utf8.len(comment)
+        if textlen >= 2 or commentlen == 0 then
             local auxCodes = {}
             local buffer = ''
-
-            -- 判断一个字符是否为中文（CJK Unified Ideographs 范围）
-            local function isChineseChar(ch)
-                local code = utf8.codepoint(ch)
-                return (code >= 0x4E00 and code <= 0x9FFF)
-                    or (code >= 0x3400 and code <= 0x4DBF) -- 扩展A
-                    or (code >= 0x20000 and code <= 0x2A6DF) -- 扩展B
-                    or (code >= 0x2A700 and code <= 0x2B73F) -- 扩展C
-                    or (code >= 0x2B740 and code <= 0x2B81F) -- 扩展D
-                    or (code >= 0x2B820 and code <= 0x2CEAF) -- 扩展E
-            end
 
             for _, c in utf8.codes(cand.text) do
                 local ch = utf8.char(c)
@@ -103,11 +110,10 @@ function SecondaryFilter.func(input, env)
                 codeComment = ';' .. aux_str
             end
         else
-            if utf8.len(comment) == 0 then
+            if commentlen == 0 then
                 yield(cand)
                 goto continue
             end
-            -- print(cand.text, comment)
             local sp = my_split(comment, ';')
             if #sp <= 1 then
                 yield(cand)
@@ -121,7 +127,7 @@ function SecondaryFilter.func(input, env)
         end
 
         -- 處理 simplifier
-        if cand:get_dynamic_type() == 'Shadow' then
+        if dtype == 'Shadow' then
             local shadowText = cand.text
             local originalCand = cand:get_genuine()
             -- 直接 yield 新对象，不要赋值给 cand

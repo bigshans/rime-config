@@ -1,5 +1,30 @@
 ﻿patch:
-  "translator/enable_user_dict": true
+  # 关闭用户词典调频：词序只由词库权重决定，不再被历史选择慢慢顶乱
+  # （想恢复自动调频改回 true，或定期删掉 zrm_pinyin.userdb 重置）
+  "translator/enable_user_dict": false
+  # 长句多给几个成句候选，而不是只给一条
+  "translator/max_sentences": 8
+  # 语法模型（万象 LTS 简体）：上下文化词组/断句打分
+  "grammar/language": wanxiang-lts-zh-hans
+  "grammar/collocation_max_length": 6
+  "grammar/collocation_min_length": 2
+  "grammar/collocation_penalty": -14
+  "grammar/non_collocation_penalty": -6
+  "grammar/weak_collocation_penalty": -100
+  "grammar/rear_penalty": -18
+  "translator/contextual_suggestions": false
+  "translator/max_homophones": 8
+  # 下一词联想（librime-predict）
+  "engine/processors/@before 0": predictor
+  "engine/translators/@before 0": predict_translator
+  "switches/+":
+    - name: prediction
+      states: [ 联想关, 联想开 ]
+      reset: 1
+  predictor:
+    db: predict-zhs.db
+    max_candidates: 6
+    max_iterations: 0
   #標點
   'punctuator/import_preset': mysymbols
   'recognizer/patterns/punct': "^/([a-z]+|[0-9])$"
