@@ -49,6 +49,52 @@ local function save_word(env, code, word)
     return true
 end
 
+local function has_word(env, word)
+    load(env)
+    for _, list in pairs(words) do
+        for _, w in ipairs(list) do
+            if w == word then return true end
+        end
+    end
+    return false
+end
+
+local function remove_word(env, word)
+    load(env)
+    local path = rime_api.get_user_data_dir() .. "/quick_phrases.tsv"
+    local f = io.open(path, "r")
+    if not f then return false end
+    local kept = {}
+    local removed = false
+    for line in f:lines() do
+        local code, w = line:match("^([^\t]+)\t(.+)$")
+        if code and w == word then
+            removed = true
+        else
+            kept[#kept + 1] = line
+        end
+    end
+    f:close()
+    if not removed then return false end
+    local tmp = path .. ".tmp"
+    local out = io.open(tmp, "w")
+    if not out then return false end
+    for _, line in ipairs(kept) do out:write(line, "\n") end
+    out:close()
+    os.rename(tmp, path)
+    -- 重载内存映射
+    words = {}
+    loaded = true
+    for _, line in ipairs(kept) do
+        local code, w = line:match("^([^\t]+)\t(.+)$")
+        if code and w and code ~= "" then
+            words[code] = words[code] or {}
+            table.insert(words[code], w)
+        end
+    end
+    return true
+end
+
 local function has_cjk(text)
     for _, cp in utf8.codes(text) do
         if (cp >= 0x3400 and cp <= 0x4DBF)
@@ -108,12 +154,14 @@ end
 
 function processor.func(key, env)
     if key:release() then return 2 end
-    -- 快捷键：Ctrl+Alt+E
+    -- 快捷键：Ctrl+Alt+E 添加；Ctrl+Alt+D 删除
     if not (key:ctrl() and key:alt()) or key:shift() or key:super() then
         return 2
     end
     local kc = key.keycode
-    if kc ~= 0x65 and kc ~= 0x45 then -- e / E
+    local is_add = (kc == 0x65 or kc == 0x45) -- e / E
+    local is_del = (kc == 0x64 or kc == 0x44) -- d / D
+    if not is_add and not is_del then
         return 2
     end
     local ctx = env.engine.context
@@ -125,6 +173,12 @@ function processor.func(key, env)
     local text = cand.text
     if not text or utf8.len(text) < 2 or not has_cjk(text) then
         return 2
+    end
+    if is_del then
+        if not has_word(env, text) then return 2 end
+        if not remove_word(env, text) then return 2 end
+        pcall(function() ctx:refresh_non_confirmed_composition() end)
+        return 1 -- kAccepted
     end
     local code = nil
     local comp = ctx.composition
