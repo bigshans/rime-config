@@ -6,6 +6,8 @@
 --        普通词库词（type 为 phrase/completion/user_phrase）不会进临时表。
 --        另外：连续上屏的中文（逐字/逐词手选，不限时间）会自动拼接成临时词（最多 4 字），
 --        如先选「临时」再选「词」→ 收录「临时词」。
+--   输入 /lsc ：列出当前临时词作为候选，选中即写入持久词典并热重载；
+--        输入 / 、/l 、/ls 时也会出现 「临时词 [/lsc]」 提示入口。
 --   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（无条件，显式操作）。
 --   Ctrl+Alt+E：写入真实用户词典 zrm_pinyin.user.dict.yaml（持久），后台重编译词库并热重载。
 -- 三种方式都支持：候选高亮时，或刚上屏后 10 秒内。
@@ -124,6 +126,27 @@ local function load_temp()
     return list
 end
 
+local function temp_word_list()
+    local seen, list = {}, {}
+    for _, e in ipairs(load_temp()) do
+        if not seen[e.word] then
+            seen[e.word] = true
+            list[#list + 1] = e
+        end
+    end
+    return list
+end
+
+local function temp_remove_word(word)
+    local data = read_file(TEMP_PATH) or ""
+    local out = {}
+    for line in data:gmatch("[^\n]+") do
+        local code, w = line:match("^([A-Za-z]+)\t(.+)$")
+        if not (w == word) then out[#out + 1] = line end
+    end
+    write_file(TEMP_PATH, #out > 0 and (table.concat(out, "\n") .. "\n") or "")
+end
+
 local function temp_exists(code, word)
     for _, e in ipairs(load_temp()) do
         if e.code == code and e.word == word then return true end
@@ -226,6 +249,32 @@ function translator.init(env)
     reset_temp_if_new_process()
 end
 function translator.func(input, seg, env)
+    local raw = env.engine.context.input or ""
+    -- /lsc：列出当前临时词，选中即加入持久词典（见 commit_notifier）
+    if raw == "/lsc" then
+        local words = temp_word_list()
+        if #words == 0 then
+            yield(Candidate("temp_info", seg.start, seg._end, "（没有临时词）", ""))
+        else
+            for _, e in ipairs(words) do
+                local cand = Candidate("temp_promote", seg.start, seg._end, e.word, "加入词典") 
+                cand.quality = 2.0
+                yield(cand)
+            end
+        end
+        return
+    end
+    -- / 、/l 、/ls：给一个提示入口，选中后自动补全为 /lsc
+    if raw:sub(1, 1) == "/" and #raw > 0 and #raw < 4
+        and raw:match("^/[a-z]*$") and string.sub("/lsc", 1, #raw) == raw then
+        local words = temp_word_list()
+        local preview = #words > 0 and ("共 " .. #words .. " 个临时词") or "暂无临时词"
+        local cand = Candidate("temp_hint", seg.start, seg._end, "临时词 [/lsc]", preview)
+        cand.quality = 1.0
+        yield(cand)
+        return
+    end
+
     local norm = norm_code(input)
     if norm == "" then return end
     -- translator 在按键处理、context 更新之后才被调用，这里的 input 才是最新编码
@@ -252,6 +301,24 @@ function processor.init(env)
         local len = utf8.len(text) or 0
         local now = os.time()
         local code = norm_code(last_input)
+
+        -- 从 /lsc 临时词菜单选中：加入持久词典并触发热重载
+        if ctype == "temp_promote" then
+            local word = text
+            temp_remove_word(word)
+            reset_recent()
+            last_commit = nil
+            if append_word(word) then
+                trigger_hot_reload()
+                notify("已加入词典：" .. word .. "（正在重编词库）")
+            elseif word_exists(word) then
+                notify("词典中已有：" .. word)
+            else
+                notify("加入词典失败：" .. word)
+            end
+            return
+        end
+
         -- 内联确认拼词（如 临时 + 词 同一次编码）：最后只发一次提交，type 为 phrase，
         -- 但 comment 只有最后一段的辅助码（个数少于字数）≠ 真正的词库词
         local hc = hint_count(sel and sel.comment)
@@ -301,6 +368,42 @@ function processor.func(key, env)
     if ctx.input and ctx.input ~= "" then
         last_input = ctx.input
     end
+
+    -- /lsc 菜单：选中 hint 补全输入，选中空列表提示则清掉
+    local in_text = ctx.input
+    if in_text and in_text:sub(1, 1) == "/" and in_text:match("^/[a-z]*$") then
+        local comp = ctx.composition
+        if comp and not comp:empty() then
+            local seg = comp:back()
+            local selected_index = seg.selected_index or 0
+            local target = nil
+            local kc = key.keycode
+            if kc == 0x20 or kc == 0xff0d or kc == 0xff8d then
+                target = selected_index
+            elseif kc >= 0x31 and kc <= 0x39 then
+                local page_size = 9
+                local ok, v = pcall(function()
+                    return env.engine.schema.config:get_double("menu/page_size")
+                end)
+                if ok and type(v) == "number" and v > 0 then
+                    page_size = math.floor(v)
+                end
+                local page_start = math.floor(selected_index / page_size) * page_size
+                target = page_start + (kc - 0x31)
+            end
+            if target ~= nil then
+                local cand = seg:get_candidate_at(target)
+                if cand and cand.type == "temp_hint" then
+                    ctx.input = "/lsc"
+                    return 1
+                elseif cand and cand.type == "temp_info" then
+                    ctx:clear()
+                    return 1
+                end
+            end
+        end
+    end
+
     local kc = key.keycode
     local mods = key:ctrl() and key:alt() and not key:shift() and not key:super()
     local is_add = mods and (kc == 0x65 or kc == 0x45)   -- E：写入持久词典
