@@ -18,9 +18,20 @@ local function load_hints(env)
     local f = io.open(path, "r")
     if not f then return end
     for line in f:lines() do
-        local code, label, preview = line:match("^([^\t]+)\t([^\t]*)\t(.*)$")
+        local code, label, preview, keywords = line:match("^([^\t]+)\t([^\t]*)\t([^\t]*)\t?(.*)$")
         if code and code ~= "" then
-            entries[#entries + 1] = { code = code, label = label ~= "" and label or code, preview = preview or "" }
+            local kw = {}
+            if keywords and keywords ~= "" then
+                for tok in keywords:gmatch("%S+") do
+                    kw[#kw + 1] = tok
+                end
+            end
+            entries[#entries + 1] = {
+                code = code,
+                label = label ~= "" and label or code,
+                preview = preview or "",
+                keywords = kw,
+            }
             exact[code] = true
         end
     end
@@ -42,6 +53,18 @@ function translator.init(env)
     load_hints(env)
 end
 
+local function entry_matches(e, prefix)
+    if e.code:sub(1, #prefix) == prefix then
+        return true
+    end
+    for _, kw in ipairs(e.keywords or {}) do
+        if kw:sub(1, #prefix) == prefix then
+            return true
+        end
+    end
+    return false
+end
+
 function translator.func(input, seg, env)
     load_hints(env)
     local prefix = context_hint_code(env)
@@ -51,22 +74,18 @@ function translator.func(input, seg, env)
     local allow_longer = (exact[prefix] and #prefix == 1)
     if exact[prefix] and not allow_longer then return end
     for _, e in ipairs(entries) do
-        if prefix == "" then
-            -- 全部列出
-        elseif e.code:sub(1, #prefix) == prefix then
+        if prefix == "" or entry_matches(e, prefix) then
             if exact[prefix] and e.code == prefix then
                 goto continue
             end
-        else
-            goto continue
+            local cand = Candidate(
+                "symbol_hint",
+                seg.start,
+                seg._end,
+                e.label .. " [/" .. e.code .. "]",
+                e.preview)
+            yield(cand)
         end
-        local cand = Candidate(
-            "symbol_hint",
-            seg.start,
-            seg._end,
-            e.label .. " [/" .. e.code .. "]",
-            e.preview)
-        yield(cand)
         ::continue::
     end
 end
