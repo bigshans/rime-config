@@ -29,6 +29,7 @@ personal_predict_processor = personal_predict.processor
 personal_predict_translator = personal_predict.translator
 local user_phrase = require("user_phrase")
 user_phrase_processor = user_phrase.processor
+user_phrase_translator = user_phrase.translator
 local symbol_hint = require("symbol_hint")
 symbol_hint_processor = symbol_hint.processor
 symbol_hint_translator = symbol_hint.translator

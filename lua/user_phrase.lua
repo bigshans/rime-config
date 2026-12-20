@@ -1,12 +1,48 @@
--- 自造词写入真实用户词典 zrm_pinyin.user.dict.yaml（会被 extended 引入），
--- 并非动态词频；写入后在后台重新编译词库并热重载 Rime。
--- 快捷键：Ctrl+Alt+E（候选高亮时或刚上屏后 10 秒内）
--- 删除：编辑 zrm_pinyin.user.dict.yaml 或使用词库管理工具后运行 hot-reload.sh。
+-- 自造词：
+--   自动：每次上屏的中文词组都会自动记入临时词表（/dev/shm/rime-temp-phrases.tsv，tmpfs），
+--        下次输入同一编码即可再次候选（显示“临时”）；不编译词库、立即生效。
+--        重启系统或 fcitx5 进程重启后自动清空（用 /proc/self/stat 的 pid+启动时间戳判断）。
+--   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（同上）。
+--   Ctrl+Alt+E：写入真实用户词典 zrm_pinyin.user.dict.yaml（持久），后台重编译词库并热重载。
+-- 三种方式都支持：候选高亮时，或刚上屏后 10 秒内。
+-- 删除：编辑 zrm_pinyin.user.dict.yaml，或直接重启 fcitx5 清掉临时词。
 
 local M = {}
 
 local last_commit = nil
+local last_input = ""
 local commit_conn = nil
+
+local function read_file(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local data = f:read("*a")
+    f:close()
+    return data
+end
+
+local function write_file(path, data)
+    local f = io.open(path, "w")
+    if not f then return false end
+    f:write(data)
+    f:close()
+    return true
+end
+
+local function pick_temp_dir()
+    local probe = "/dev/shm/.rime-temp-probe"
+    local f = io.open(probe, "w")
+    if f then
+        f:close()
+        os.remove(probe)
+        return "/dev/shm"
+    end
+    return "/tmp"
+end
+
+local TEMP_DIR = pick_temp_dir()
+local TEMP_PATH = TEMP_DIR .. "/rime-temp-phrases.tsv"
+local TEMP_MARK = TEMP_DIR .. "/rime-temp-phrases.start"
 
 local function has_cjk(text)
     for _, cp in utf8.codes(text) do
@@ -17,6 +53,67 @@ local function has_cjk(text)
         end
     end
     return false
+end
+
+local function norm_code(s)
+    -- 去掉辅助码（; 之后）和空格/标点，只留字母编码
+    return (s or ""):gsub(";.*$", ""):gsub("[^A-Za-z]", ""):lower()
+end
+
+-- /proc/<pid>/stat 的 pid + 第 22 字段（启动时刻），用来区分 fcitx5 进程是否重启过
+local function proc_start_token()
+    local data = read_file("/proc/self/stat")
+    if not data then return nil end
+    local pid = data:match("^(%d+)")
+    local idx = data:match(".*%)%s()")
+    if not idx then return nil end
+    local n = 0
+    for tok in data:sub(idx):gmatch("%S+") do
+        n = n + 1
+        if n == 20 then return (pid or "") .. ":" .. tok end
+    end
+    return nil
+end
+
+local function reset_temp_if_new_process()
+    local token = proc_start_token()
+    if not token then return end
+    if read_file(TEMP_MARK) ~= token then
+        write_file(TEMP_MARK, token)
+        write_file(TEMP_PATH, "")
+    end
+end
+
+local function load_temp()
+    local list = {}
+    local data = read_file(TEMP_PATH)
+    if not data then return list end
+    for line in data:gmatch("[^\n]+") do
+        local code, word = line:match("^([A-Za-z]+)\t(.+)$")
+        if code and word then
+            list[#list + 1] = { code = code:lower(), word = word }
+        end
+    end
+    return list
+end
+
+local function temp_exists(code, word)
+    for _, e in ipairs(load_temp()) do
+        if e.code == code and e.word == word then return true end
+    end
+    return false
+end
+
+local function save_temp(code, word)
+    code = norm_code(code)
+    if code == "" then return "nocode" end
+    if temp_exists(code, word) then return "exists" end
+    local data = read_file(TEMP_PATH) or ""
+    if data ~= "" and data:sub(-1) ~= "\n" then data = data .. "\n" end
+    if not write_file(TEMP_PATH, data .. code .. "\t" .. word .. "\n") then
+        return "error"
+    end
+    return "added"
 end
 
 local function user_dict_path()
@@ -73,36 +170,63 @@ local function notify(msg)
 end
 
 local translator = {}
-function translator.init(env) end
-function translator.func(input, seg, env) end
+function translator.init(env)
+    reset_temp_if_new_process()
+end
+function translator.func(input, seg, env)
+    local norm = norm_code(input)
+    if norm == "" then return end
+    -- translator 在按键处理、context 更新之后才被调用，这里的 input 才是最新编码
+    last_input = input
+    for _, e in ipairs(load_temp()) do
+        if e.code == norm then
+            yield(Candidate("temp_phrase", seg.start, seg._end, e.word, "临时"))
+        end
+    end
+end
 function translator.fini(env) end
 
 local processor = {}
 function processor.init(env)
+    reset_temp_if_new_process()
     if commit_conn then commit_conn:disconnect() end
     local ctx = env.engine.context
     commit_conn = ctx.commit_notifier:connect(function(c)
         local text = c:get_commit_text()
-        if text and utf8.len(text) >= 2 and has_cjk(text) then
-            last_commit = { text = text, ts = os.time() }
+        if text and (utf8.len(text) or 0) >= 2 and has_cjk(text) then
+            last_commit = { text = text, ts = os.time(), code = last_input }
+            -- 临时词自动收录：上屏的中文词组直接记入内存临时表，重启即失效
+            local code = norm_code(last_input)
+            if code ~= "" then
+                save_temp(code, text)
+            end
         end
     end)
 end
 
 function processor.func(key, env)
     if key:release() then return 2 end
-    local kc = key.keycode
-    local is_add = key:ctrl() and key:alt() and not key:shift() and not key:super()
-        and (kc == 0x65 or kc == 0x45)
-    if not is_add then return 2 end
     local ctx = env.engine.context
-    local text = nil
-    if ctx.input ~= "" and ctx:has_menu() then
+    if ctx.input and ctx.input ~= "" then
+        last_input = ctx.input
+    end
+    local kc = key.keycode
+    local mods = key:ctrl() and key:alt() and not key:shift() and not key:super()
+    local is_add = mods and (kc == 0x65 or kc == 0x45)   -- E：写入持久词典
+    local is_temp = mods and (kc == 0x71 or kc == 0x51)  -- Q：临时自造词
+    if not is_add and not is_temp then return 2 end
+
+    local composing = (ctx.input ~= "" and ctx:has_menu())
+    local text, code = nil, nil
+    if composing then
         local cand = ctx:get_selected_candidate()
         if cand then text = cand.text end
+        code = norm_code(ctx.input)
     elseif last_commit and (os.time() - last_commit.ts) <= 10 then
         text = last_commit.text
+        code = norm_code(last_commit.code)
     end
+
     if not text then
         notify("没有可添加的中文词（先选中候选或刚上屏）")
         return 1
@@ -112,14 +236,27 @@ function processor.func(key, env)
         notify("只能添加含汉字的词组：" .. text)
         return 1
     end
-    local composing = (ctx.input ~= "" and ctx:has_menu())
-    if append_word(text) then
-        trigger_hot_reload()
-        notify("已添加自造词：" .. text .. "（正在重编词库）")
-    elseif word_exists(text) then
-        notify("自造词已存在：" .. text)
+
+    if is_temp then
+        local status = save_temp(code, text)
+        if status == "added" then
+            notify("已临时添加（重启后失效）：" .. text .. " → " .. norm_code(code))
+        elseif status == "exists" then
+            notify("临时自造词已存在：" .. text)
+        elseif status == "nocode" then
+            notify("临时自造词需要输入编码后再按：" .. text)
+        else
+            notify("临时自造词保存失败：" .. text)
+        end
     else
-        notify("添加自造词失败（词典不可写？）：" .. text)
+        if append_word(text) then
+            trigger_hot_reload()
+            notify("已添加自造词：" .. text .. "（正在重编词库）")
+        elseif word_exists(text) then
+            notify("自造词已存在：" .. text)
+        else
+            notify("添加自造词失败（词典不可写？）：" .. text)
+        end
     end
     last_commit = nil
     if composing then
