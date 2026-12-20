@@ -9,15 +9,15 @@ patch:
     - schema: zrm_pinyin
   menu/page_size: 9
   custom_phrase/enable_completion: true
+  # 中英切换统一交由 fcitx5 的单键 Ctrl（见 ~/.config/fcitx5/config）
+  # Rime 不得再有自己的中英状态，否则会与 fcitx5 双重切换：
+  # 修饰键事件会被透传进来，vim 里 Ctrl+w/Ctrl+[ 之类会误翻 ascii_mode
   ascii_composer/switch_key:
-    # Shift_L: noop
-    # Shift_R: noop
-    # 中英切换统一由 Rime 负责（单按 Ctrl_L 双向切换 ascii_mode）
-    # 注意：fcitx5 的 TriggerKeys/AltTriggerKeys 不能绑单键 Ctrl，否则双重切换
-    Control_L: commit_text
-    # Control_R: inline_ascii
-    # Caps_Lock: clear
-    # Eisu_toggle: clear
+    Shift_L: noop
+    Shift_R: noop
+    Control_L: noop
+    Control_R: noop
+    Caps_Lock: noop
   # key_binder/bindings:
   #   - select_first_character: 'comma'
   #   - select_last_character: 'period'
