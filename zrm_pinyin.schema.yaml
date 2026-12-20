@@ -66,7 +66,7 @@ engine:
     - lua_filter@w2c_filter
     - uniquifier
     - lua_filter@drop_duplicate_filter
-    - lua_filter@dynamic_freq_filter
+    # - lua_filter@dynamic_freq_filter   # 固定词序；需要动态调频时取消注释
     - lua_filter@secondary_code_filter
 
 custom_phrase:
