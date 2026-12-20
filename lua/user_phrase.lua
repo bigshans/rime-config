@@ -4,6 +4,7 @@
 --        不编译词库、立即生效；重启系统或 fcitx5 进程重启后自动清空
 --        （用 /proc/self/stat 的 pid+启动时间戳判断）。
 --        普通词库词（type 为 phrase/completion/user_phrase）不会进临时表。
+--        另外：3 秒内连续手选的单个汉字（逐字上屏）会自动拼接成临时词（最多 4 字）。
 --   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（无条件，显式操作）。
 --   Ctrl+Alt+E：写入真实用户词典 zrm_pinyin.user.dict.yaml（持久），后台重编译词库并热重载。
 -- 三种方式都支持：候选高亮时，或刚上屏后 10 秒内。
@@ -14,6 +15,14 @@ local M = {}
 local last_commit = nil
 local last_input = ""
 local commit_conn = nil
+-- 连续单字上屏拼接（手选组词）：短时间内的单个汉字上屏拼成一个临时词
+local recent = { text = "", code = "", ts = 0, chars = 0 }
+local STITCH_WINDOW = 3 -- 秒
+local STITCH_MAX = 4    -- 最多拼接的字数
+
+local function reset_recent()
+    recent.text, recent.code, recent.ts, recent.chars = "", "", 0, 0
+end
 
 local function read_file(path)
     local f = io.open(path, "r")
@@ -199,19 +208,43 @@ function processor.init(env)
     local ctx = env.engine.context
     commit_conn = ctx.commit_notifier:connect(function(c)
         local text = c:get_commit_text()
-        if text and (utf8.len(text) or 0) >= 2 and has_cjk(text) then
-            last_commit = { text = text, ts = os.time(), code = last_input }
+        if not text or text == "" then return end
+        local sel = nil
+        pcall(function() sel = c:get_selected_candidate() end)
+        local ctype = (sel and sel.type) or ""
+        local len = utf8.len(text) or 0
+        local now = os.time()
+        local code = norm_code(last_input)
+
+        if not has_cjk(text) then
+            reset_recent()
+            return
+        end
+
+        if len >= 2 then
+            last_commit = { text = text, ts = now, code = last_input }
             -- 临时词自动收录：只收词库没有的组合词（phrase/completion/user_phrase 等都跳过）
-            local sel = nil
-            pcall(function() sel = c:get_selected_candidate() end)
-            local ctype = (sel and sel.type) or ""
-            local len = utf8.len(text) or 0
-            if AUTO_TYPES[ctype] and len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN then
-                local code = norm_code(last_input)
-                if code ~= "" then
-                    save_temp(code, text)
-                end
+            if AUTO_TYPES[ctype] and len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN and code ~= "" then
+                save_temp(code, text)
             end
+            reset_recent()
+            return
+        end
+
+        -- 单个汉字：可能是逐字手选组词的一部分，和前面的单字提交拼接
+        if code == "" then return end
+        if recent.chars > 0 and (now - recent.ts) <= STITCH_WINDOW
+            and recent.chars < STITCH_MAX then
+            recent.text = recent.text .. text
+            recent.code = recent.code .. code
+            recent.chars = recent.chars + 1
+        else
+            recent.text, recent.code, recent.chars = text, code, 1
+        end
+        recent.ts = now
+        if recent.chars >= 2 then
+            save_temp(recent.code, recent.text)
+            last_commit = { text = recent.text, ts = now, code = recent.code }
         end
     end)
 end
@@ -271,6 +304,7 @@ function processor.func(key, env)
         end
     end
     last_commit = nil
+    reset_recent()
     if composing then
         env.engine:commit_text(text)
         ctx:clear()
