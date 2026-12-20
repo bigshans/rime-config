@@ -5,6 +5,8 @@
 #   %APPDATA%\Rime       (windows)
 
 patch:
+  schema_list:
+    - schema: zrm_pinyin
   menu/page_size: 9
   custom_phrase/enable_completion: true
   ascii_composer/switch_key:

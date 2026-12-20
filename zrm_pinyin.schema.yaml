@@ -11,6 +11,7 @@ schema:
     自然码+辅助码方案。
   dependencies:
     - radical_pinyin
+    - english
 
 switches:
   - name: ascii_mode
