@@ -147,7 +147,6 @@ vocabulary: essay-zh-hans
 齢	ly;il	0.1%
 龗	ly;yl	0.1%
 瀮	ly;dl	0.1%
-○	ly;oo
 之	vi;dd	58688
 侄	vi;rv	2171
 值	vi;rv	46015
@@ -1008,7 +1007,6 @@ vocabulary: essay-zh-hans
 嵵	ui;uu	0.1%
 榁	ui;mu	0.1%
 竍	ui;lu	0.1%
-	ui;ap
 入	ri;pd	0
 日	ri;ri	97250
 ㄖ	ri;ri
@@ -1385,7 +1383,6 @@ vocabulary: essay-zh-hans
 鸶	si;ns	42
 鼶	si;uh	0.1%
 銯	si;js	0.1%
-	si;vd
 啊	aa;ka	268302
 阿	aa;ek	43364
 吁	aa;ky	0
@@ -1405,7 +1402,6 @@ vocabulary: essay-zh-hans
 嚄	oo;kh	1
 筽	oo;vw	0.1%
 仒	oo;rd	0.1%
-€	oo;yr
 啞	ee;ky	0
 噁	ee;ke	2483
 恶	ee;xy	22541
@@ -1584,7 +1580,6 @@ vocabulary: essay-zh-hans
 齃	ee;bh	0.1%
 齶	ee;ie	29
 鵈	ee;en	0.1%
-	ee;gg
 ㄝ	eh;ye
 誒	eh;yy	0
 乃	ai;gp	0
@@ -1855,11 +1850,6 @@ vocabulary: essay-zh-hans
 齵	ou;iy	0.1%
 𠙶	ou;kl
 𡂿	ou;ko
-↑	ou;jt
-℃	ou;ud
-€	ou;yr
-▲	ou;sj
-●	ou;xy
 厂	an;hp	1
 安	an;bn	49005
 岸	an;ug	6494
@@ -2623,7 +2613,6 @@ vocabulary: essay-zh-hans
 鶍	yi;ny	0.1%
 畩	yi;ty	0.1%
 辷	yi;zh	0.1%
-	yi;yy
 乌	wu;ph	8479
 五	wu;aa	58520
 亡	wu;dv	1
@@ -3303,8 +3292,6 @@ vocabulary: essay-zh-hans
 鯲	yu;yy	0.1%
 澚	yu;dy	0.1%
 挧	yu;fy	0.1%
-	yu;vh
-	yu;yy
 込	yu;zr	0.1%
 丘	qq;ja	3188
 业	qq;aa	0
@@ -3448,7 +3435,6 @@ vocabulary: essay-zh-hans
 龝	qq;hg	0.1%
 蘒	qq;cg	0.1%
 釻	qq;jw	0.1%
-	qq;yq
 填	tm;tv	2391
 天	tm;ad	339875
 添	tm;dx	3498
@@ -5199,8 +5185,6 @@ vocabulary: essay-zh-hans
 騂	xn;mx	0
 鬵	xn;jg	0.1%
 噺	xn;kx	0.1%
-	xn;xd
-	xn;yj
 亲	vf;lm	0
 侦	vf;rv	2772
 偵	vf;rv	2772
@@ -6550,8 +6534,6 @@ vocabulary: essay-zh-hans
 溄	fg;df	0.1%
 琒	fg;wf	0.1%
 鎽	fg;jf	0.1%
-	fg;hh
-	fg;ad
 啄	vo;kd	401
 捉	vo;tz	4570
 桌	vo;mr	17305
@@ -6777,8 +6759,6 @@ vocabulary: essay-zh-hans
 阼	zo;ev	3
 飵	zo;uv	0.1%
 蓙	zo;cz	0.1%
-	zo;mz
-	zo;mz
 周	vb;kk	48639
 宙	vb;by	3105
 州	vb;da	18142
@@ -6884,9 +6864,6 @@ vocabulary: essay-zh-hans
 鸼	vb;nv	1
 駲	vb;mv	0.1%
 炿	vb;hd	0.1%
-	vb;rc
-	vb;sy
-	vb;xc
 东	ds;qx	89178
 冬	ds;wd	7846
 冻	ds;dd	2756
@@ -7132,7 +7109,6 @@ vocabulary: essay-zh-hans
 邛	qs;eg	49
 銎	qs;jg	13
 顈	qs;ys	0.1%
-	qs;cq
 况	kd;dx	32790
 旷	kd;og	1852
 曠	kd;rg	1852
@@ -7561,8 +7537,6 @@ vocabulary: essay-zh-hans
 麈	vu;lv	11
 鼄	vu;ph	0.1%
 墸	vu;tv	0.1%
-	vu;vv
-	vu;jv
 书	uu;vd	54168
 價	uu;rj	0
 叔	uu;yx	15326
@@ -7734,7 +7708,6 @@ vocabulary: essay-zh-hans
 蠴	uu;iu	0.1%
 鱰	uu;yu	0.1%
 瀭	uu;du	0.1%
-	uu;av
 咱	za;kz	0
 扎	za;tg	50
 杂	za;mj	1388
@@ -7775,7 +7748,6 @@ vocabulary: essay-zh-hans
 雥	za;vv	0.1%
 韴	za;yb	0.1%
 鮺	za;yy	0
-	za;nb
 咱	zj;kz	16076
 暂	zj;ov	8060
 暫	zj;rv	8060
@@ -8573,7 +8545,6 @@ vocabulary: essay-zh-hans
 攚	yy;fy	0.1%
 愥	yy;xy	0.1%
 珱	yy;wn	0.1%
-	yy;hb
 蹦	bg;zp	2479
 崩	bg;up	3064
 泵	bg;uu	78
@@ -9644,7 +9615,6 @@ vocabulary: essay-zh-hans
 齑	ji;wh	69
 樭	ji;mj	0.1%
 廭	ji;gj	0.1%
-	ji;uu
 﨤	ji;zj	0.1%
 卵	lo;pd	0
 箩	lo;vl	177
@@ -10099,7 +10069,6 @@ vocabulary: essay-zh-hans
 麾	hv;mm	446
 璤	hv;wh	0.1%
 屷	hv;un	0.1%
-	hv;fh
 扰	rk;ty	6143
 撓	rk;fy	0
 擾	rk;ty	6143
@@ -10281,7 +10250,6 @@ vocabulary: essay-zh-hans
 鼾	hj;bg	356
 爳	hj;lw	0.1%
 兯	hj;be	0.1%
-	hj;kg
 习	xi;gh	24358
 係	xi;rx	27317
 吸	xi;kj	21577
@@ -11689,9 +11657,6 @@ vocabulary: essay-zh-hans
 騤	kv;mt	1
 騩	kv;mg	0.1%
 骙	kv;mt	1
-	kv;dg
-	kv;yg
-	kv;yg
 仆	pu;rb	3116
 僕	pu;rp	3116
 堡	pu;tb	50
@@ -12086,8 +12051,6 @@ vocabulary: essay-zh-hans
 羪	yh;yl	0.1%
 礢	yh;uy	0.1%
 奍	yh;ds	0.1%
-	yh;da
-	yh;dp
 免	mm;dm	14454
 勉	mm;lm	4796
 棉	mm;mb	2215
@@ -13944,7 +13907,6 @@ vocabulary: essay-zh-hans
 馘	ho;uh	0
 騞	ho;mu	1
 鸌	ho;ny	0
-	ho;kg
 乊	ho;pb	0.1%
 乥	ho;py	0.1%
 供	gs;rg	9445
@@ -14044,7 +14006,6 @@ vocabulary: essay-zh-hans
 龔	gs;lg	1062
 龚	gs;lg	1062
 慐	gs;xg	0.1%
-	gs;hh
 亲	qn;lm	69416
 侵	qn;ry	5151
 勤	qn;lj	4498
@@ -14902,8 +14863,6 @@ vocabulary: essay-zh-hans
 鸊	pi;nx	1
 鼙	pi;bg	12
 榌	pi;mf	0.1%
-	pi;av
-	pi;nx
 典	dm;bh	8552
 唸	dm;kn	0
 垫	dm;tv	1508
@@ -15507,7 +15466,6 @@ vocabulary: essay-zh-hans
 贁	bl;bw	0.1%
 薭	bl;cb	0.1%
 竡	bl;lb	0.1%
-	bl;ln
 乾	gj;qu	27640
 干	gj;hu	59892
 幹	gj;gu	59892
@@ -17178,7 +17136,6 @@ vocabulary: essay-zh-hans
 鶪	jt;nj	0
 鷢	jt;in	0.1%
 龣	jt;yl	0.1%
-	jt;jy
 削	xt;dx	2745
 学	xt;dz	128327
 學	xt;zb	128327
@@ -17422,7 +17379,6 @@ vocabulary: essay-zh-hans
 鸮	xc;nh	26
 恷	xc;xx	0.1%
 滧	xc;dx	1
-	xc;dp
 﨧	xc;jx	0.1%
 佔	vj;rv	12314
 占	vj;bk	12314
@@ -17953,8 +17909,6 @@ vocabulary: essay-zh-hans
 橻	iu;mi	0.1%
 蟵	iu;ic	0.1%
 榋	iu;mx	0.1%
-	iu;ri
-	iu;xx
 伯	ba;rb	0
 八	ba;pd	37002
 吧	ba;kb	120158
@@ -18055,7 +18009,6 @@ vocabulary: essay-zh-hans
 鼥	ba;ub	0.1%
 魞	ba;yr	0.1%
 紦	ba;sb	0.1%
-	ba;lb
 会	ky;ry	341
 块	ky;td	23624
 塊	ky;tg	23624
@@ -18813,7 +18766,6 @@ vocabulary: essay-zh-hans
 髅	lb;gl	1940
 髏	lb;gl	1940
 鷜	lb;nl	0.1%
-	lb;ml
 体	ti;rb	39991
 剃	ti;dd	547
 堤	ti;tu	0
@@ -18957,7 +18909,6 @@ vocabulary: essay-zh-hans
 鼶	ti;uh	0.1%
 嵜	ti;uk	0.1%
 笹	ti;vu	0.1%
-	ti;nh
 乐	le;px	38863
 了	le;vu	174062
 勒	le;gl	7486
@@ -19475,8 +19426,6 @@ vocabulary: essay-zh-hans
 粐	hu;mh	0.1%
 鯱	hu;yh	0.1%
 錿	hu;jh	0.1%
-	hu;wy
-	hu;wy
 啦	la;kl	182800
 喇	la;kd	1586
 垃	la;tl	2307
@@ -20122,8 +20071,6 @@ vocabulary: essay-zh-hans
 鸘	ud;nu	3
 鹴	ud;nu	3
 鏯	ud;ju	0.1%
-	ud;fu
-	ud;tu
 﨎	ud;yv	0.1%
 改	gl;jw	24778
 概	gl;mj	11390
@@ -20617,8 +20564,6 @@ vocabulary: essay-zh-hans
 樮	yj;mh	0.1%
 欕	yj;mg	0.1%
 軅	yj;uy	0.1%
-	yj;lt
-	yj;yy
 揉	rb;tr	3392
 月	rb;oy	0
 柔	rb;mm	4239
@@ -21886,7 +21831,6 @@ vocabulary: essay-zh-hans
 荍	ub;cu	0.1%
 譸	ub;yu	0.1%
 鏉	ub;jq	0.1%
-	ub;pa
 內	na;kr	0
 内	na;ud	0
 南	na;ua	1
@@ -22213,7 +22157,6 @@ vocabulary: essay-zh-hans
 龃	ju;iq	31
 襷	ju;yj	0.1%
 﨔	ju;mu	0.1%
-	ju;nq
 嗽	sb;kq	1441
 搜	sb;ty	4656
 艘	sb;vy	4164
@@ -22393,7 +22336,6 @@ vocabulary: essay-zh-hans
 鶉	ip;nx	85
 鶞	ip;nd	0.1%
 鹑	ip;nx	85
-	ip;yi
 扭	nq;fi	8690
 牛	nq;pu	15670
 紐	nq;si	2130
@@ -22424,7 +22366,6 @@ vocabulary: essay-zh-hans
 衄	nq;xi	0
 靵	nq;gi	0.1%
 牜	nq;ph	0.1%
-	nq;pa
 多	do;xx	230860
 夺	do;dc	8757
 奪	do;dc	8757
@@ -22879,7 +22820,6 @@ vocabulary: essay-zh-hans
 韝	gb;wg	5
 鷇	gb;un	0.1%
 齁	gb;bj	0
-	gb;gg
 伯	bo;rb	14457
 剝	bo;dl	2114
 剥	bo;dl	2114
@@ -23074,7 +23014,6 @@ vocabulary: essay-zh-hans
 鸔	bo;nb	0.1%
 鹁	bo;nz	5
 萡	bo;cb	0.1%
-	bo;jf
 休	xq;rm	16723
 修	xq;rp	33937
 宿	xq;bb	9097
@@ -24140,7 +24079,6 @@ vocabulary: essay-zh-hans
 鬫	kj;dg	0.1%
 龕	kj;lh	133
 龛	kj;lh	133
-	kj;kg
 翁	wg;yg	2439
 嗡	wg;kw	1900
 瓮	wg;wg	337
@@ -25286,7 +25224,6 @@ vocabulary: essay-zh-hans
 龅	bk;ib	39
 佨	bk;rb	0.1%
 藵	bk;cy	0.1%
-	bk;bb
 倡	ih;ri	773
 偿	ih;ri	2918
 償	ih;ru	2918
@@ -25727,7 +25664,6 @@ vocabulary: essay-zh-hans
 龘	da;ll	0.1%
 墶	da;td	2
 燵	da;hd	0.1%
-	da;dd
 畓	da;ut	0.1%
 产	ij;li	30883
 剷	ij;di	962
@@ -26745,9 +26681,6 @@ vocabulary: essay-zh-hans
 圸	uj;tu	0.1%
 閊	uj;mu	0.1%
 杣	uj;mu	0.1%
-	uj;ju
-	uj;ju
-	uj;ju
 來	ll;mc	741850
 厉	ll;iw	0
 厲	ll;iw	0
@@ -27132,7 +27065,6 @@ vocabulary: essay-zh-hans
 黲	cj;hc	4
 爘	cj;hc	0.1%
 儏	cj;rm	0.1%
-	cj;hc
 些	so;ec	0
 塑	so;ty	0
 所	so;hj	176709
@@ -27485,7 +27417,6 @@ vocabulary: essay-zh-hans
 馔	vr;ug	55
 鱄	vr;yv	0.1%
 鷒	vr;nv	0.1%
-	vr;ov
 义	ia;wd	0
 叉	ia;yd	2708
 察	ia;bj	20699
@@ -27775,7 +27706,6 @@ vocabulary: essay-zh-hans
 鰊	lm;yj	1
 鰱	lm;yl	11
 鲢	lm;yl	11
-	lm;ss
 密	mi;ub	25306
 日	mi;ri	0
 眯	mi;om	3664
@@ -27974,7 +27904,6 @@ vocabulary: essay-zh-hans
 鐰	ck;jz	0.1%
 騲	ck;mc	0.1%
 鰽	ck;yc	0.1%
-	ck;hh
 森	sf;ml	12185
 㜗	sf;nc	0.1%
 幓	sf;jc	0.1%
@@ -28542,7 +28471,6 @@ vocabulary: essay-zh-hans
 鼼	ya;bj	0.1%
 齖	ya;iy	0.1%
 齾	ya;iq	0.1%
-	ya;jy
 名	my;xk	90228
 命	my;re	68403
 明	my;ry	143225
@@ -29315,7 +29243,6 @@ vocabulary: essay-zh-hans
 麆	zu;lq	0.1%
 齟	zu;iq	0
 鎺	zu;jz	0.1%
-	zu;uh
 乼	zu;yv	0.1%
 差	co;yg	0
 錯	co;jx	41996
@@ -29717,8 +29644,6 @@ vocabulary: essay-zh-hans
 釭	gh;jg	0.1%
 鎠	gh;jv	0.1%
 魟	gh;yg	0.1%
-	gh;fg
-	gh;mg
 断	dr;jm	37989
 斷	dr;ja	37989
 段	dr;du	27953
@@ -30060,7 +29985,6 @@ vocabulary: essay-zh-hans
 屶	dk;ud	0.1%
 椡	dk;md	0.1%
 槝	dk;md	0.1%
-	dk;pa
 润	rp;dr	5315
 潤	rp;dr	5315
 閏	rp;mw	182
@@ -30284,7 +30208,6 @@ vocabulary: essay-zh-hans
 纐	jc;sq	0.1%
 鵤	jc;nj	0.1%
 櫵	jc;mj	0.1%
-	jc;nj
 卧	wo;ib	4844
 我	wo;pp	1478463
 握	wo;fw	17042
@@ -30453,7 +30376,6 @@ vocabulary: essay-zh-hans
 鵀	rf;nr	0.1%
 躵	rf;ur	0.1%
 綛	rf;sr	0.1%
-	rf;pa
 们	mf;rm	53709
 們	mf;rm	53709
 悶	mf;mx	10175
@@ -30777,8 +30699,6 @@ vocabulary: essay-zh-hans
 鯖	vg;yq	0
 鴊	vg;nv	0.1%
 凧	vg;jj	0.1%
-	vg;mv
-	vg;mv
 品	pn;kk	28340
 拼	pn;fb	9064
 滨	pn;db	0
@@ -31030,7 +30950,6 @@ vocabulary: essay-zh-hans
 驨	jr;mk	0.1%
 鬈	jr;bj	0
 鬳	jr;hg	0.1%
-	jr;bf
 层	cg;uy	19541
 層	cg;uc	19541
 曾	cg;rb	31099
@@ -31257,7 +31176,6 @@ vocabulary: essay-zh-hans
 鴷	lx;nl	4
 挘	lx;fl	0.1%
 毟	lx;mu	0.1%
-	lx;nl
 光	gd;ea	109285
 广	gd;dp	18748
 廣	gd;gh	18748
@@ -31782,10 +31700,6 @@ vocabulary: essay-zh-hans
 鼱	qy;uq	0
 硘	qy;uh	0.1%
 櫦	qy;mq	0.1%
-	qy;aa
-	qy;bq
-	qy;bq
-	qy;nq
 揣	iy;fe	1378
 㪓	iy;wg	0.1%
 㪜	iy;wd	0.1%
@@ -32340,7 +32254,6 @@ vocabulary: essay-zh-hans
 菑	zl;ct	0.1%
 賳	zl;bz	0.1%
 饡	zl;uz	0.1%
-	zl;ug
 弄	ng;wc	0
 能	ng;sb	2967
 濘	ng;dn	0
@@ -32791,7 +32704,6 @@ vocabulary: essay-zh-hans
 逿	dh;zy	0.1%
 闣	dh;md	0.1%
 雼	dh;yu	0.1%
-	dh;xb
 哭	kk;kq	0
 烤	kk;hk	2587
 考	kk;lk	2995
@@ -33032,7 +32944,6 @@ vocabulary: essay-zh-hans
 鰧	tg;oy	1
 鼟	tg;hh	0.1%
 虅	tg;cm	0.1%
-	tg;yy
 僧	sg;rc	4153
 䒏	sg;sc	0.1%
 鬙	sg;bc	0.1%
@@ -33155,7 +33066,6 @@ vocabulary: essay-zh-hans
 苤	px;cp	4
 蟞	px;iw	0.1%
 鐅	px;jw	0.1%
-	px;pp
 拴	ur;tq	490
 栓	ur;mq	521
 涮	ur;du	323
@@ -33271,18 +33181,7 @@ vocabulary: essay-zh-hans
 谁	uz;yv	53212
 这	vz;zw	882440
 這	vz;zy	882440
-	pp;bk
-	pp;ck
-	pp;dh
-	pp;dk
-	pp;ee
-	pp;fg
-	pp;fg
-	pp;gb
 乊	pp;ho	0.1%
-	pp;ji
-	pp;jr
-	pp;nq
 フ	pp;av
 コ	pp;kd
 リ	pp;dk
@@ -33292,438 +33191,24 @@ vocabulary: essay-zh-hans
 ㄅ	pp;gb
 ㄍ	pp;dk
 ㄋ	pp;gb
-	pp;pi
 丆	pp;ap	0.1%
-	pp;kj
-	pp;px
-	pp;rf
-	pp;si
-	pp;ui
-	pp;vu
 兀	pp;wu	0
-	pp;xc
-	pp;xn
-	pp;yh
-	pp;yh
-	pp;yi
-	pp;yv
-	pp;yy
-	pp;zu
-↑	fx;ju
-→	fx;jy
-←	fx;jz
-↓	fx;jx
-↖	fx;jt
-↗	fx;jt
-↘	fx;jt
-↙	fx;zw
-↑	oj;uh
-→	oj;yo
-←	oj;zo
-↓	oj;xw
-↖	oj;zu
-↗	oj;yu
-↘	oj;yx
-↙	oj;zx
-±	oj;jh
-·	oj;gf
-↑	os;jt
-℃	os;sd
-“	os;yh
-”	os;yh
-〨	os;ba
-⒏	os;bd
-⑻	os;bk
-㈧	os;bk
-⑧	os;by
-⒉	os;ed
-⑵	os;ek
-㈡	os;ek
-〢	os;er
-⒇	os;eu
-⒛	os;eu
-②	os;ey
-⒐	os;jd
-⑼	os;jk
-㈨	os;jk
-〩	os;jq
-⑨	os;jy
-⒍	os;ld
-⑹	os;lk
-㈥	os;lk
-〦	os;lq
-⑥	os;ly
-⒎	os;qd
-〧	os;qi
-⑺	os;qk
-㈦	os;qk
-⑦	os;qy
-⒊	os;sd
-⒋	os;sd
-〤	os;si
-〣	os;sj
-⑶	os;sk
-⑷	os;sk
-㈢	os;sk
-㈣	os;sk
-③	os;sy
-④	os;sy
-⒅	os;ub
-⒙	os;ub
-⒑	os;ud
-⑿	os;ue
-⒓	os;ue
-⒆	os;uj
-⒚	os;uj
-⑽	os;uk
-㈩	os;uk
-⒃	os;ul
-⒗	os;ul
-⒄	os;uq
-⒘	os;uq
-⒀	os;us
-⒁	os;us
-⒔	os;us
-⒕	os;us
-⒂	os;uw
-⒖	os;uw
-⑩	os;uy
-⑾	os;uy
-⒒	os;uy
-⒌	os;wd
-⑸	os;wk
-㈤	os;wk
-〥	os;wu
-⑤	os;wy
-⒈	os;yd
-〡	os;yi
-⑴	os;yk
-㈠	os;yk
-①	os;yy
-■	os;fk
-▲	os;sj
-●	os;xy
-→	oy;jt
-≈	oy;dy
-”	oy;yh
-）	oy;kh
-●	oy;rs
-ā	oy;aa
-ɑ	oy;aa
-á	oy;ab
-ǎ	oy;ac
-à	oy;ad
 ㄅ	oy;bo
 ㄉ	oy;de
-ē	oy;ea
-é	oy;eb
-ě	oy;ec
-è	oy;ed
-ê	oy;ee
 ㄈ	oy;fo
 ㄍ	oy;ge
-ɡ	oy;gg
 ㄏ	oy;he
-ī	oy;ia
-í	oy;ib
-ǐ	oy;ic
-ì	oy;id
 ㄐ	oy;ji
 ㄎ	oy;ke
 ㄌ	oy;le
-	oy;mm
 ㄇ	oy;mo
-ń	oy;nb
-ň	oy;nc
-	oy;nd
 ㄋ	oy;ne
-ō	oy;oa
-ó	oy;ob
-ǒ	oy;oc
-ò	oy;od
 ㄆ	oy;po
 ㄑ	oy;qi
 ㄊ	oy;te
-ū	oy;ua
-ú	oy;ub
-ǔ	oy;uc
-ù	oy;ud
-ǖ	oy;va
-ǘ	oy;vb
-ǚ	oy;vc
-ǜ	oy;vd
-ü	oy;vv
 ㄒ	oy;xi
-←	oz;jt
-○	oz;yq
-±	oz;fh
-·	oz;yd
-“	oz;yh
-（	oz;kh
-□	oz;fk
-△	oz;sj
-■	oz;fk
-▲	oz;sj
-●	oz;yq
-☆	oz;wx
-★	oz;wx
-＿	oz;xh
-⌒	oz;by
-–	oz;dh
-‐	oz;dx
-‖	oz;fg
-﹉	oz;hh
-﹊	oz;hh
-﹋	oz;hh
-﹌	oz;hh
-﹍	oz;hh
-﹎	oz;hh
-﹏	oz;hh
-―	oz;ih
-◇	oz;lx
-◆	oz;lx
-︰	oz;mh
-‵	oz;ph
-＇	oz;ph
-⊿	oz;sj
-▼	oz;sj
-▽	oz;sj
-◢	oz;sj
-◣	oz;sj
-◤	oz;sj
-◥	oz;sj
-¨	oz;ud
-‥	oz;ud
-⊥	oz;uf
-￣	oz;uh
-ˇ	oz;uj
-＾	oz;uj
-￢	oz;uk
-｜	oz;ux
-︱	oz;ux
-￤	oz;ux
-︳	oz;ux
-︴	oz;ux
-∣	oz;ux
-∥	oz;ux
-ˉ	oz;ux
-∟	oz;vj
-∕	oz;xx
-☉	oz;yd
-˙	oz;yd
-〞	oz;yh
-〝	oz;yh
-⊕	oz;yj
-｀	oz;yp
-ˊ	oz;yp
-◎	oz;yq
-㊣	oz;yv
-⊙	oz;yx
-ˋ	oz;zp
 﨔	jv;mj	0.1%
-	jv;nj
-○	ok;xy
-□	ok;fk
-△	ok;sj
-┵	ob;bc
-┶	ob;bc
-┹	ob;bc
-┺	ob;bc
-┽	ob;bd
-┾	ob;bd
-╀	ob;bd
-╁	ob;bd
-╃	ob;bd
-╄	ob;bd
-╅	ob;bd
-╆	ob;bd
-╇	ob;bd
-╈	ob;bd
-╉	ob;bd
-╊	ob;bd
-┭	ob;be
-┮	ob;be
-┱	ob;be
-┲	ob;be
-┦	ob;bf
-┧	ob;bf
-┩	ob;bf
-┪	ob;bf
-┒	ob;br
-┞	ob;bs
-┟	ob;bs
-┡	ob;bs
-┢	ob;bs
-┚	ob;bv
-┎	ob;bw
-┖	ob;bx
-━	ob;ca
-┸	ob;cc
-┻	ob;cc
-╂	ob;cd
-╋	ob;cd
-┰	ob;ce
-┳	ob;ce
-┨	ob;cf
-┫	ob;cf
-┓	ob;cr
-┠	ob;cs
-┣	ob;cs
-┛	ob;cv
-┏	ob;cw
-┗	ob;cx
-┃	ob;cz
-┄	ob;da
-┈	ob;da
-≠	ob;dy
-┆	ob;dz
-┊	ob;dz
-┅	ob;fa
-┉	ob;fa
-％	ob;fh
-┇	ob;fz
-┋	ob;fz
-～	ob;lf
-┷	ob;vc
-┿	ob;vd
-┯	ob;ve
-┥	ob;vf
-┑	ob;vr
-┝	ob;vs
-┙	ob;vv
-┍	ob;vw
-┕	ob;vx
-─	ob;xa
-┴	ob;xc
-┼	ob;xd
-┬	ob;xe
-┤	ob;xf
-┐	ob;xr
-├	ob;xs
-┘	ob;xv
-┌	ob;xw
-└	ob;xx
-│	ob;xz
-≠	od;bd
-％	od;bf
-￠	od;uu
-＠	od;at
-≯	od;bd
-￥	od;bf
-∈	od;uy
-∝	od;bh
-∶	od;bh
-∽	od;bw
-≮	od;bx
-≥	od;dd
-≧	od;dd
-√	od;dg
-°	od;du
-℅	od;du
-＞	od;dy
-＝	od;dy
-＼	od;fx
-㎏	od;gj
-㏎	od;gl
-㏄	od;gu
-≡	od;hd
-∑	od;hf
-∩	od;hf
-∨	od;hf
-＆	od;hh
-㎎	od;hk
-㎜	od;hm
-℉	od;hu
-×	od;ih
-÷	od;ih
-／	od;ih
-∫	od;jf
-＋	od;jh
-－	od;jh
-＃	od;jh
-±	od;jj
-〓	od;kd
-㏒	od;lg
-￡	od;lm
-㎝	od;lm
-㏑	od;ln
-㏕	od;ml
-＄	od;my
-№	od;no
-♂	od;nx
-♀	od;nx
-∏	od;pf
-㎡	od;pm
-‰	od;qf
-㎞	od;qm
-∷	od;sd
-∴	od;sy
-℡	od;tl
-§	od;uh
-℃	od;uu
-㈱	od;vu
-∞	od;wq
-≤	od;xd
-≦	od;xd
 ※	od;xh
-∠	od;xj
-＜	od;xy
-≌	od;yd
-≈	od;yd
-≒	od;yd
-∪	od;yf
-∧	od;yf
-∮	od;yf
-’	od;yh
-¤	od;yq
-∵	od;yw
-～	of;bl
-✓	of;dg
-＼	of;ih
-’	of;yh
-、	of;dh
-，	of;dh
-′	of;ff
-；	of;fh
-·	of;gf
-々	of;hh
-．	of;jd
-。	of;jh
-　	of;kg
-〖	of;kh
-〗	of;kh
-【	of;kh
-】	of;kh
-〔	of;kh
-〕	of;kh
-″	of;mc
-：	of;mh
-—	of;pv
-！	of;th
-…	of;ul
-》	of;um
-《	of;um
-〈	of;um
-〉	of;um
-？	of;wh
-＊	of;xh
-］	of;yf
-“	of;yh
-”	of;yh
-＂	of;yh
-〃	of;yh
-‘	of;yh
-「	of;yh
-」	of;yh
-『	of;yh
-』	of;yh
-）	of;yk
-｝	of;yk
-［	of;zf
-（	of;zk
-｛	of;zk
-￠	oc;ph
-￥	or;mb
 ぁ	or;aa
 あ	or;aa
 ー	or;aa
@@ -33731,7 +33216,6 @@ vocabulary: essay-zh-hans
 ゜	or;aa
 ヽ	or;aa
 ヾ	or;aa
-〆	or;aa
 ゝ	or;aa
 ゞ	or;aa
 ば	or;ba
@@ -33815,106 +33299,6 @@ vocabulary: essay-zh-hans
 ぜ	or;zi
 づ	or;zi
 ぞ	or;zo
-℉	oh;sd
-”	oh;yh
-±	ov;fh
-·	ov;yd
-═	ov;aa
-╧	ov;ca
-╨	ov;cz
-╩	ov;cz
-╪	ov;da
-╫	ov;dz
-╬	ov;dz
-╤	ov;ea
-╥	ov;ez
-╦	ov;ez
-╡	ov;fa
-╢	ov;fz
-╣	ov;fz
-▁	ov;ha
-▂	ov;hb
-▃	ov;hc
-▄	ov;hd
-〒	ov;hd
-▅	ov;he
-▆	ov;hf
-▇	ov;hg
-█	ov;hh
-▉	ov;hi
-▊	ov;hj
-▋	ov;hk
-▌	ov;hl
-▍	ov;hm
-▎	ov;hn
-▏	ov;ho
-▔	ov;hx
-▕	ov;hx
-▓	ov;hz
-	ov;ka
-	ov;kb
-	ov;kc
-	ov;kd
-	ov;ke
-	ov;kf
-	ov;kg
-	ov;kh
-	ov;ki
-	ov;kj
-	ov;kk
-	ov;kl
-	ov;km
-	ov;ou
-╕	ov;ra
-╮	ov;rq
-╖	ov;rz
-╗	ov;rz
-╞	ov;sa
-╟	ov;sz
-╠	ov;sz
-╛	ov;va
-╰	ov;vq
-╜	ov;vz
-╝	ov;vz
-╒	ov;wa
-╲	ov;wn
-╱	ov;wp
-╭	ov;wq
-╳	ov;wx
-╓	ov;wz
-╔	ov;wz
-╘	ov;xa
-╯	ov;xq
-╙	ov;xz
-╚	ov;xz
-║	ov;zz
-㏒	ol;og
-—	ol;jx
-Ⅷ	ol;bl
-ⅷ	ol;bl
-Ⅱ	ol;el
-ⅱ	ol;el
-Ⅸ	ol;jl
-ⅸ	ol;jl
-Ⅵ	ol;ll
-ⅵ	ol;ll
-Ⅶ	ol;ql
-ⅶ	ol;ql
-Ⅲ	ol;sl
-Ⅳ	ol;sl
-ⅲ	ol;sl
-ⅳ	ol;sl
-Ⅻ	ol;ue
-Ⅹ	ol;ul
-ⅹ	ol;ul
-Ⅺ	ol;uy
-Ⅴ	ol;wl
-ⅴ	ol;wl
-Ⅰ	ol;yl
-ⅰ	ol;yl
-㏕	om;il
-＄	om;yf
-㎡	op;fm
 ァ	op;aa
 ア	op;aa
 バ	op;ba
@@ -34001,317 +33385,5 @@ vocabulary: essay-zh-hans
 ゾ	op;zo
 ズ	op;zu
 ゼ	op;zz
-‰	oq;fh
-“	oq;yh
-８	oq;ba
-Ａ	oq;da
-Ｂ	oq;db
-Ｃ	oq;dc
-Ｄ	oq;dd
-Ｅ	oq;de
-Ｆ	oq;df
-Ｇ	oq;dg
-Ｈ	oq;dh
-Ｉ	oq;di
-Ｊ	oq;dj
-Ｋ	oq;dk
-Ｌ	oq;dl
-Ｍ	oq;dm
-Ｎ	oq;dn
-Ｏ	oq;do
-Ｐ	oq;dp
-Ｑ	oq;dq
-Ｒ	oq;dr
-Ｓ	oq;ds
-Ｔ	oq;dt
-Ｕ	oq;du
-Ｖ	oq;dv
-Ｗ	oq;dw
-Ｘ	oq;dx
-Ｙ	oq;dy
-Ｚ	oq;dz
-２	oq;er
-９	oq;jq
-６	oq;lq
-０	oq;ly
-７	oq;qi
-４	oq;si
-３	oq;sj
-５	oq;wu
-ａ	oq;xa
-ｂ	oq;xb
-ｃ	oq;xc
-ｄ	oq;xd
-ｅ	oq;xe
-ｆ	oq;xf
-ｇ	oq;xg
-ｈ	oq;xh
-ｉ	oq;xi
-ｊ	oq;xj
-ｋ	oq;xk
-ｌ	oq;xl
-ｍ	oq;xm
-ｎ	oq;xn
-ｏ	oq;xo
-ｐ	oq;xp
-ｑ	oq;xq
-ｒ	oq;xr
-ｓ	oq;xs
-ｔ	oq;xt
-ｕ	oq;xu
-ｖ	oq;xv
-ｗ	oq;xw
-ｘ	oq;xx
-ｙ	oq;xy
-ｚ	oq;xz
-１	oq;yi
-℡	ot;el
-﹫	ot;at
-﹪	ot;bf
-﹐	ot;dh
-﹑	ot;dh
-﹦	ot;dy
-﹥	ot;dy
-﹔	ot;fh
-﹨	ot;fx
-﹠	ot;hh
-﹒	ot;jd
-﹣	ot;jh
-﹟	ot;jh
-﹢	ot;jh
-﹕	ot;mh
-﹩	ot;my
-	ot;ok
-	ot;ok
-	ot;ok
-	ot;ok
-	ot;ok
-	ot;ok
-	ot;ok
-﹗	ot;th
-﹁	ot;uk
-﹃	ot;uk
-︵	ot;uk
-︹	ot;uk
-︿	ot;uk
-︷	ot;uk
-︽	ot;uk
-︻	ot;uk
-	ot;uk
-﹖	ot;wh
-﹡	ot;xh
-﹂	ot;xk
-﹄	ot;xk
-︶	ot;xk
-︺	ot;xk
-﹀	ot;xk
-︸	ot;xk
-︾	ot;xk
-︼	ot;xk
-	ot;xk
-﹤	ot;xy
-﹞	ot;yf
-﹛	ot;yk
-﹚	ot;yk
-﹝	ot;zf
-﹜	ot;zk
-﹙	ot;zk
-∞	ow;jd
-☆	ow;jx
-★	ow;jx
-＜	ox;yh
-Α	ox;af
-α	ox;af
-Η	ox;at
-η	ox;at
-Β	ox;bt
-β	ox;bt
-Δ	ox;dt
-δ	ox;dt
-Ε	ox;ep
-ε	ox;ep
-Φ	ox;fl
-φ	ox;fl
-Γ	ox;gm
-γ	ox;gm
-＿	ox;hx
-Ζ	ox;jt
-ζ	ox;jt
-Κ	ox;kp
-κ	ox;kp
-Ξ	ox;kx
-ξ	ox;kx
-Λ	ox;ld
-λ	ox;lm
-Μ	ox;mq
-μ	ox;mq
-Ν	ox;nq
-ν	ox;nq
-Ο	ox;om
-Ω	ox;om
-ο	ox;om
-ω	ox;om
-Π	ox;pl
-π	ox;pl
-Ψ	ox;px
-ψ	ox;px
-Ρ	ox;rb
-ρ	ox;rb
-Τ	ox;tk
-τ	ox;tk
-Σ	ox;xg
-σ	ox;xg
-Χ	ox;xi
-χ	ox;xi
-Θ	ox;xt
-θ	ox;xt
-Υ	ox;yp
-υ	ox;yp
-Ι	ox;yt
-ι	ox;yt
-А	oe;aa
-а	oe;aa
-Э	oe;ai
-э	oe;ai
-Ъ	oe;bb
-Ь	oe;bb
-ъ	oe;bb
-ь	oe;bb
-Б	oe;bo
-б	oe;bo
-Ц	oe;ci
-Щ	oe;ci
-ц	oe;ci
-щ	oe;ci
-Д	oe;de
-д	oe;de
-Ы	oe;ee
-ы	oe;ee
-Н	oe;en
-н	oe;en
-Ф	oe;fu
-ф	oe;fu
-Г	oe;ge
-К	oe;ge
-г	oe;ge
-к	oe;ge
-Х	oe;he
-х	oe;he
-Ч	oe;ii
-ч	oe;ii
-Р	oe;ll
-р	oe;ll
-М	oe;mm
-м	oe;mm
-О	oe;oo
-о	oe;oo
-П	oe;po
-п	oe;po
-Ж	oe;ri
-ж	oe;ri
-Л	oe;rr
-л	oe;rr
-С	oe;si
-с	oe;si
-Т	oe;te
-т	oe;te
-Ш	oe;ui
-ш	oe;ui
-Ю	oe;uu
-ю	oe;uu
-В	oe;wo
-в	oe;wo
-У	oe;wu
-у	oe;wu
-Я	oe;ya
-я	oe;ya
-Е	oe;ye
-е	oe;ye
-И	oe;yi
-Й	oe;yi
-и	oe;yi
-й	oe;yi
-Ё	oe;yo
-ё	oe;yo
-З	oe;zi
-з	oe;zi
-！	og;th
-〨	oi;ba
-⒏	oi;bd
-⑻	oi;bk
-㈧	oi;bk
-⑧	oi;by
-⒉	oi;ed
-⑵	oi;ek
-㈡	oi;ek
-〢	oi;er
-⒇	oi;eu
-⒛	oi;eu
-②	oi;ey
-⒐	oi;jd
-⑼	oi;jk
-㈨	oi;jk
-〩	oi;jq
-⑨	oi;jy
-⒍	oi;ld
-⑹	oi;lk
-㈥	oi;lk
-〦	oi;lq
-⑥	oi;ly
-	oi;oa
-	oi;ob
-	oi;oc
-	oi;od
-	oi;oe
-⒎	oi;qd
-〧	oi;qi
-⑺	oi;qk
-㈦	oi;qk
-⑦	oi;qy
-⒊	oi;sd
-⒋	oi;sd
-〤	oi;si
-〣	oi;sj
-⑶	oi;sk
-⑷	oi;sk
-㈢	oi;sk
-㈣	oi;sk
-③	oi;sy
-④	oi;sy
-⒅	oi;ub
-⒙	oi;ub
-⒑	oi;ud
-⑿	oi;ue
-⒓	oi;ue
-⒆	oi;uj
-⒚	oi;uj
-⑽	oi;uk
-㈩	oi;uk
-⒃	oi;ul
-⒗	oi;ul
-⒄	oi;uq
-⒘	oi;uq
-⒀	oi;us
-⒁	oi;us
-⒔	oi;us
-⒕	oi;us
-⒂	oi;uw
-⒖	oi;uw
-⑩	oi;uy
-⑾	oi;uy
-⒒	oi;uy
-⒌	oi;wd
-⑸	oi;wk
-㈤	oi;wk
-〥	oi;wu
-⑤	oi;wy
-⒈	oi;yd
-〡	oi;yi
-⑴	oi;yk
-㈠	oi;yk
-①	oi;yy
-	yv;aa
-	yv;yy
 込	yv;zr	0.1%
 罖	ra;sd	0.1%
-𰻞	bd;zx

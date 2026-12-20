@@ -1,4 +1,4 @@
-﻿patch:
+patch:
   # 关闭用户词典调频：词序只由词库权重决定，不再被历史选择慢慢顶乱
   # （想恢复自动调频改回 true，或定期删掉 zrm_pinyin.userdb 重置）
   "translator/enable_user_dict": false
@@ -27,5 +27,5 @@
     max_iterations: 1
   #標點
   'punctuator/import_preset': mysymbols
-  'recognizer/patterns/punct': "^/([a-z]+|[0-9])$"
+  'recognizer/patterns/punct': "^/[a-z]*$"
   'translator/dictionary': zrm_pinyin.extended
