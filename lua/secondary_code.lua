@@ -130,6 +130,13 @@ function SecondaryFilter.func(input, env)
         if dtype == 'Shadow' then
             local shadowText = cand.text
             local originalCand = cand:get_genuine()
+            -- 单字 Shadow（简繁转换后）按转换后的字重新取辅助码，避免沿用原繁体字的辅码
+            if (utf8.len(shadowText) or 0) == 1 then
+                local aux = reverseLookup(env, shadowText)
+                if aux then
+                    codeComment = ';' .. aux
+                end
+            end
             -- 直接 yield 新对象，不要赋值给 cand
             yield(ShadowCandidate(originalCand, originalCand.type, shadowText, codeComment))
         else

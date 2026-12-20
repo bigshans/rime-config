@@ -3,7 +3,7 @@ name: zrm_pinyin.extended
 version: "2024.5.1"
 sort: by_weight
 use_preset_vocabulary: true
-vocabulary: essay-zh-hans
+vocabulary: zrm_pinyin.vocab
 import_tables:
   - zrm_pinyin
   - zrm_pinyin.user

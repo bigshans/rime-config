@@ -1,32 +1,35 @@
--- 简体模式下隐藏「简繁转换后仍残留的繁体原候选」，
--- 避免同一位置同时出现 于/於、后/後 这类繁简重复候选。
--- 繁體模式下（simplification 关闭）不做过滤，繁体字仍可正常使用。
+-- 按当前简繁模式隐藏另一套字形：
+-- simplification 开（汉字模式）：丢掉含繁体字的候选（simplifier 已生成对应简体 ShadowCandidate）；
+-- simplification 关（漢字模式）：丢掉含简化字的候选，保留繁体候选。
+-- 结果就是自动按简繁选择对应的词形。
 
 local M = {}
 local trad = nil
-local cache = {}
+local simp = nil
+local cache_trad = {}
+local cache_simp = {}
 
-local function load_trad(env)
-    if trad then return end
-    trad = {}
-    local path = rime_api.get_user_data_dir() .. "/trad_chars.txt"
+local function load_chars(name)
+    local set = {}
+    local path = rime_api.get_user_data_dir() .. "/" .. name
     local f = io.open(path, "r")
-    if not f then return end
+    if not f then return set end
     local data = f:read("*a")
     f:close()
     for _, cp in utf8.codes(data) do
         if cp ~= 10 and cp ~= 13 then
-            trad[utf8.char(cp)] = true
+            set[utf8.char(cp)] = true
         end
     end
+    return set
 end
 
-local function has_trad(text)
+local function has_any(text, set, cache)
     local cached = cache[text]
     if cached ~= nil then return cached end
     local result = false
     for _, cp in utf8.codes(text) do
-        if trad[utf8.char(cp)] then
+        if set[utf8.char(cp)] then
             result = true
             break
         end
@@ -36,18 +39,22 @@ local function has_trad(text)
 end
 
 function M.init(env)
-    load_trad(env)
+    trad = load_chars("trad_chars.txt")
+    simp = load_chars("simp_chars.txt")
 end
 
 function M.func(input, env)
-    if not env.engine.context:get_option("simplification") or not trad then
+    local simplified = env.engine.context:get_option("simplification")
+    local set = simplified and trad or simp
+    if not set or next(set) == nil then
         for cand in input:iter() do
             yield(cand)
         end
         return
     end
+    local cache = simplified and cache_trad or cache_simp
     for cand in input:iter() do
-        if not has_trad(cand.text) then
+        if not has_any(cand.text, set, cache) then
             yield(cand)
         end
     end
