@@ -1,5 +1,6 @@
--- 联想候选出现时（输入为空），方向键/翻页键直接放行给应用，
--- 顺便关掉当前联想候选，避免必须先按 Esc/退格取消才能移动光标。
+-- 联想候选出现时（输入为空），方向键/翻页键/回车/空格直接放行给应用，
+-- 顺便关掉当前联想候选；只有数字键或鼠标点击才会上屏联想结果，
+-- 避免打完字后顺手按空格/回车把联想词也带上屏。
 
 local M = {}
 
@@ -10,6 +11,8 @@ local FREE_KEYS = {
     [0xff54] = true, -- Down
     [0xff0d] = true, -- Return
     [0xff8d] = true, -- KP_Enter
+    [0x20] = true,   -- space
+    [0xff80] = true, -- KP_Space
     [0xff50] = true, -- Home
     [0xff57] = true, -- End
     [0xff55] = true, -- Page_Up
