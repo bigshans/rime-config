@@ -77,6 +77,16 @@ local function norm_code(s)
     return (s or ""):gsub(";.*$", ""):gsub("[^A-Za-z]", ""):lower()
 end
 
+-- 候选 comment（形如 ";re,kh,kw"）里的辅助码个数，正常每个汉字一个
+local function hint_count(comment)
+    if not comment or comment:sub(1, 1) ~= ";" then return 0 end
+    local body = comment:sub(2)
+    if body == "" then return 0 end
+    local n = 1
+    for _ in body:gmatch(",") do n = n + 1 end
+    return n
+end
+
 -- /proc/<pid>/stat 的 pid + 第 22 字段（启动时刻），用来区分 fcitx5 进程是否重启过
 local function proc_start_token()
     local data = read_file("/proc/self/stat")
@@ -242,6 +252,10 @@ function processor.init(env)
         local len = utf8.len(text) or 0
         local now = os.time()
         local code = norm_code(last_input)
+        -- 内联确认拼词（如 临时 + 词 同一次编码）：最后只发一次提交，type 为 phrase，
+        -- 但 comment 只有最后一段的辅助码（个数少于字数）≠ 真正的词库词
+        local hc = hint_count(sel and sel.comment)
+        local assembled = (ctype == "phrase") and hc > 0 and hc < len
 
         if not has_cjk(text) then
             reset_recent()
@@ -258,7 +272,8 @@ function processor.init(env)
         recent.chars = recent.chars + len
         recent.parts = recent.parts + 1
         if recent.parts == 1 then
-            recent.sentence_ok = (len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN and AUTO_TYPES[ctype])
+            recent.sentence_ok = (len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN
+                and (AUTO_TYPES[ctype] or assembled))
             if len >= 2 then
                 last_commit = { text = text, ts = now, code = last_input }
             end
