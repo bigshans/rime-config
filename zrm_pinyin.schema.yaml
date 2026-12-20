@@ -29,6 +29,7 @@ engine:
     - ascii_composer
     - recognizer
     - lua_processor@prediction_guard_processor
+    - lua_processor@user_phrase_processor
     - key_binder
     - speller
     - punctuator
