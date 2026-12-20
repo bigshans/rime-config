@@ -202,6 +202,8 @@ function processor.init(env)
         if not text or text == "" then
             return
         end
+        local selected = ctx:get_selected_candidate()
+        local is_prediction = selected ~= nil and selected.type == "prediction"
         local now = os.time()
         if is_cjk_word(text) and (utf8.len(text) or 999) <= env.max_learn_len then
             local prev = state.last_text
@@ -223,7 +225,8 @@ function processor.init(env)
             state.last_text = text
             state.last_time = now
             state.current_head = text
-            state.pending = (utf8.len(text) or 999) <= env.max_learn_len
+            -- 联想只做一重：选中的是联想词时不再继续联想
+            state.pending = (not is_prediction) and ((utf8.len(text) or 999) <= env.max_learn_len)
             state.consumed = false
         else
             state.last_text = nil

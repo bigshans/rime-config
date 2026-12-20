@@ -24,7 +24,7 @@
   predictor:
     db: predict-zhs.db
     max_candidates: 6
-    max_iterations: 0
+    max_iterations: 1
   #標點
   'punctuator/import_preset': mysymbols
   'recognizer/patterns/punct': "^/([a-z]+|[0-9])$"
