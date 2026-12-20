@@ -17,11 +17,13 @@ local last_commit = nil
 local last_input = ""
 local commit_conn = nil
 -- 连续上屏拼接（手选组词）：每次上屏的中文部分依次拼起来，不限时间，最多 4 字
-local recent = { text = "", code = "", chars = 0, parts = 0 }
+-- 只把“当前最新结果”写入临时表：前缀行会被下一步覆盖，不留下半截词
+local recent = { text = "", code = "", chars = 0, parts = 0, sentence_ok = false, saved = nil }
 local STITCH_MAX = 4 -- 最多拼接的字数
 
 local function reset_recent()
     recent.text, recent.code, recent.chars, recent.parts = "", "", 0, 0
+    recent.sentence_ok, recent.saved = false, nil
 end
 
 local function read_file(path)
@@ -131,6 +133,31 @@ local function save_temp(code, word)
     return "added"
 end
 
+-- 用新行替换旧行（连续拼接时覆盖上一步的前缀，不把半截词写进临时表）
+local function temp_update_line(old_line, new_line)
+    local data = read_file(TEMP_PATH) or ""
+    local lines = {}
+    local removed = false
+    for line in data:gmatch("[^\n]+") do
+        if old_line and not removed and line == old_line then
+            removed = true
+        else
+            lines[#lines + 1] = line
+        end
+    end
+    if new_line then
+        local exists = false
+        for _, line in ipairs(lines) do
+            if line == new_line then
+                exists = true
+                break
+            end
+        end
+        if not exists then lines[#lines + 1] = new_line end
+    end
+    write_file(TEMP_PATH, #lines > 0 and (table.concat(lines, "\n") .. "\n") or "")
+end
+
 local function user_dict_path()
     return rime_api.get_user_data_dir() .. "/zrm_pinyin.user.dict.yaml"
 end
@@ -222,15 +249,7 @@ function processor.init(env)
         end
         if code == "" then return end
 
-        -- 单次提交本身够长：仅词库没有的组合词（sentence 类型，2~4 字）直接收录
-        if len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN and AUTO_TYPES[ctype] then
-            save_temp(code, text)
-        end
-        if len >= 2 then
-            last_commit = { text = text, ts = now, code = last_input }
-        end
-
-        -- 连续上屏拼接：不限时间，逐字/逐词手选都可以拼（如 临时 + 词 → 临时词）
+        -- 连续上屏拼接：不限时间，逐字/逐词/「多字+单字」都能拼（如 临时 + 词 → 临时词）
         if len > STITCH_MAX or recent.chars + len > STITCH_MAX then
             reset_recent()
         end
@@ -238,9 +257,25 @@ function processor.init(env)
         recent.code = recent.code .. code
         recent.chars = recent.chars + len
         recent.parts = recent.parts + 1
-        if recent.parts >= 2 and recent.chars >= AUTO_MIN_LEN then
-            save_temp(recent.code, recent.text)
-            last_commit = { text = recent.text, ts = now, code = recent.code }
+        if recent.parts == 1 then
+            recent.sentence_ok = (len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN and AUTO_TYPES[ctype])
+            if len >= 2 then
+                last_commit = { text = text, ts = now, code = last_input }
+            end
+        end
+
+        -- 只保存当前最新拼接结果：如果后面继续拼更长的词，上一步的前缀行会被覆盖
+        local eligible = (recent.parts >= 2) or recent.sentence_ok
+        local new_line = nil
+        if eligible and recent.chars >= AUTO_MIN_LEN and recent.chars <= STITCH_MAX then
+            new_line = recent.code .. "\t" .. recent.text
+        end
+        if new_line ~= recent.saved then
+            temp_update_line(recent.saved, new_line)
+            recent.saved = new_line
+            if new_line then
+                last_commit = { text = recent.text, ts = now, code = recent.code }
+            end
         end
     end)
 end
