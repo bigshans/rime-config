@@ -62,6 +62,16 @@ local function trigger_hot_reload()
     os.execute("nohup '" .. script .. "' >/dev/null 2>&1 &")
 end
 
+local function sh_quote(s)
+    return "'" .. tostring(s):gsub("'", function() return "'\\''" end) .. "'"
+end
+
+local function notify(msg)
+    msg = tostring(msg):gsub("[%c]+", " ")
+    os.execute("notify-send -a fcitx5 -t 1500 " .. sh_quote("Rime 自造词")
+        .. " " .. sh_quote(msg) .. " >/dev/null 2>&1 &")
+end
+
 local translator = {}
 function translator.init(env) end
 function translator.func(input, seg, env) end
@@ -93,12 +103,23 @@ function processor.func(key, env)
     elseif last_commit and (os.time() - last_commit.ts) <= 10 then
         text = last_commit.text
     end
-    if not text or utf8.len(text) < 2 or not has_cjk(text) then
-        return 2
+    if not text then
+        notify("没有可添加的中文词（先选中候选或刚上屏）")
+        return 1
+    end
+    local len = utf8.len(text) or 0
+    if len < 2 or not has_cjk(text) then
+        notify("只能添加含汉字的词组：" .. text)
+        return 1
     end
     local composing = (ctx.input ~= "" and ctx:has_menu())
     if append_word(text) then
         trigger_hot_reload()
+        notify("已添加自造词：" .. text .. "（正在重编词库）")
+    elseif word_exists(text) then
+        notify("自造词已存在：" .. text)
+    else
+        notify("添加自造词失败（词典不可写？）：" .. text)
     end
     last_commit = nil
     if composing then
