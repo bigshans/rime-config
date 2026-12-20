@@ -1,30 +1,34 @@
 #!/usr/bin/env bash
-# 一键部署 Rime 配置并重启 fcitx5（确保 rime.lua / Lua 模块重新加载）
+# 一键部署 Rime 配置并让 fcitx5-rime 自己重新部署（等价于托盘菜单「重新部署」）
+# 修改了 rime.lua 等 Lua 全局入口时，用 --restart 完整重启 fcitx5。
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SHARED_DIR="${RIME_SHARED_DATA_DIR:-/usr/share/rime-data}"
-NO_RESTART=0
+DO_RESTART=0
 
 usage() {
     cat <<EOF
 用法: $(basename "$0") [选项]
 
-重新编译 Rime 词库/配置，然后重启 fcitx5 以加载新的 Lua 模块。
+重新编译 Rime 词库/配置，并通过 D-Bus 触发 fcitx5-rime 重新部署。
 
 选项:
-  --no-restart   只编译部署，不重启 fcitx5
+  --restart      完整重启 fcitx5（修改了 rime.lua/Lua 全局入口时使用）
+  --no-reload    只编译部署，不触发 fcitx5 重新部署
   -h, --help     显示本帮助
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --no-restart) NO_RESTART=1; shift ;;
+        --restart) DO_RESTART=1; shift ;;
+        --no-reload|--no-restart) NO_RELOAD=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) echo "未知参数: $1" >&2; usage >&2; exit 2 ;;
     esac
 done
+NO_RELOAD="${NO_RELOAD:-0}"
 
 LOG="$(mktemp /tmp/rime-deploy.XXXXXX.log)"
 trap 'rm -f "$LOG"' EXIT
@@ -43,38 +47,40 @@ if grep -q '\[error\]' "$LOG"; then
 fi
 echo "部署完成，无编译错误。"
 
-if [[ "$NO_RESTART" -eq 1 ]]; then
-    echo "已跳过 fcitx5 重启（--no-restart）。修改 Lua 代码后建议不带参数重新运行。"
+if [[ "$NO_RELOAD" -eq 1 ]]; then
+    echo "已跳过 fcitx5 重新部署。"
     exit 0
 fi
 
-restarted=0
-service="$(systemctl --user list-units --type=service --plain --no-legend 2>/dev/null \
-    | awk '{print $1}' | grep -m1 '^app-fcitx5@' || true)"
-if [[ -n "$service" ]]; then
-    echo "==> 重启 fcitx5 服务：$service"
-    systemctl --user restart "$service"
-    restarted=1
-elif command -v fcitx5-remote >/dev/null 2>&1 && fcitx5-remote --check >/dev/null 2>&1; then
-    echo "==> 重启 fcitx5 进程"
-    fcitx5-remote -e || true
-    sleep 0.5
-    (setsid /usr/bin/fcitx5 -d >/dev/null 2>&1 &)
-    restarted=1
-fi
-
-if [[ "$restarted" -eq 1 ]]; then
-    sleep 1
-    if command -v journalctl >/dev/null 2>&1; then
-        lua_err="$(journalctl --user --since '3 seconds ago' --no-pager 2>/dev/null \
-            | grep -E 'Lua Compoment|lua_gears.*error' | tail -5 || true)"
-        if [[ -n "$lua_err" ]]; then
-            echo "注意：fcitx5 日志中出现 Lua 初始化错误：" >&2
-            echo "$lua_err" >&2
-            exit 1
+reload_rime() {
+    if command -v gdbus >/dev/null 2>&1; then
+        if gdbus call --session --dest org.fcitx.Fcitx5 --object-path /controller \
+            --method org.fcitx.Fcitx.Controller1.SetConfig \
+            'fcitx://config/addon/rime/deploy' '<@a{sv} {}>' >/dev/null 2>&1; then
+            return 0
         fi
     fi
-    echo "fcitx5 已重启，Lua 组件加载正常。"
+    if command -v fcitx5-remote >/dev/null 2>&1; then
+        fcitx5-remote -r >/dev/null 2>&1 && return 0 || true
+    fi
+    return 1
+}
+
+if [[ "$DO_RESTART" -eq 1 ]]; then
+    service="$(systemctl --user list-units --type=service --plain --no-legend 2>/dev/null \
+        | awk '{print $1}' | grep -m1 '^app-fcitx5@' || true)"
+    if [[ -n "$service" ]]; then
+        echo "==> 重启 fcitx5 服务：$service"
+        systemctl --user restart "$service"
+    elif command -v fcitx5-remote >/dev/null 2>&1 && fcitx5-remote --check >/dev/null 2>&1; then
+        echo "==> 重启 fcitx5 进程"
+        fcitx5-remote -e || true
+        sleep 0.5
+        (setsid /usr/bin/fcitx5 -d >/dev/null 2>&1 &)
+    fi
+    echo "fcitx5 已重启。"
+elif reload_rime; then
+    echo "已通过 D-Bus 触发 fcitx5-rime 重新部署（无需手动在 fcitx 菜单操作）。"
 else
-    echo "未找到正在运行的 fcitx5，请手动启动后再使用输入法。"
+    echo "未能连接到运行中的 fcitx5，跳过重新部署。"
 fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 重新编译词库并通过 fcitx 热重载 Rime（不重启整个 fcitx5）
+# 重新编译词库并让 fcitx5-rime 通过 D-Bus 执行「重新部署」
 set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 LOG="$(mktemp /tmp/rime-hot-reload.XXXXXX.log)"
@@ -10,4 +10,9 @@ fi
 if grep -q '\[error\]' "$LOG"; then
     exit 1
 fi
-fcitx5-remote -r >/dev/null 2>&1 || true
+# 等价于 fcitx 托盘菜单里的「重新部署」
+if command -v gdbus >/dev/null 2>&1; then
+    gdbus call --session --dest org.fcitx.Fcitx5 --object-path /controller \
+        --method org.fcitx.Fcitx.Controller1.SetConfig \
+        'fcitx://config/addon/rime/deploy' '<@a{sv} {}>' >/dev/null 2>&1 || true
+fi
