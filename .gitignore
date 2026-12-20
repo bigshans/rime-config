@@ -12,3 +12,4 @@ user.yaml
 install.yaml
 personal_predict.tsv
 personal_predict.tsv.tmp
+*.userdb.old/
