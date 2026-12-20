@@ -30,24 +30,46 @@ local FREE_KEYS = {
 function M.init(env)
 end
 
+local function is_punct(kc)
+    return (kc >= 0x21 and kc <= 0x2f)
+        or (kc >= 0x3a and kc <= 0x40)
+        or (kc >= 0x5b and kc <= 0x60)
+        or (kc >= 0x7b and kc <= 0x7e)
+end
+
 function M.func(key, env)
-    if key:release() or not FREE_KEYS[key.keycode] then
+    if key:release() then
         return 2 -- kNoop
     end
+    local kc = key.keycode
     local ctx = env.engine.context
     -- 只有“输入为空但菜单还在”才是联想候选状态
     if ctx.input ~= "" or not ctx:has_menu() then
         return 2 -- kNoop
     end
     local comp = ctx.composition
-    if comp and not comp:empty() then
-        local back = comp:back()
-        if back and back:has_tag("prediction") then
-            comp:pop_back()
-        end
+    if not comp or comp:empty() then
+        return 2 -- kNoop
     end
-    -- kRejected：让 fcitx 把这个方向键交给应用，而不是被候选菜单吃掉
-    return 0
+    local back = comp:back()
+    if not (back and back:has_tag("prediction")) then
+        return 2 -- kNoop
+    end
+
+    if FREE_KEYS[kc] then
+        comp:pop_back()
+        -- kRejected：让 fcitx 把按键交给应用，而不是被候选菜单吃掉
+        return 0
+    end
+
+    -- 标点键：先撤掉联想占位段，再交给后续 punctuator 正常处理，
+    -- 这样一次按键就能出中文标点，不会先被联想菜单当成翻页键吃掉。
+    if is_punct(kc) then
+        comp:pop_back()
+        return 2 -- kNoop，继续走后续 processor
+    end
+
+    return 2 -- kNoop
 end
 
 function M.fini(env)
