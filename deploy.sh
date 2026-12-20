@@ -30,6 +30,9 @@ while [[ $# -gt 0 ]]; do
 done
 NO_RELOAD="${NO_RELOAD:-0}"
 
+PREV_IM="$(fcitx5-remote -n 2>/dev/null || true)"
+PREV_STATE="$(fcitx5-remote 2>/dev/null || true)"
+
 LOG="$(mktemp /tmp/rime-deploy.XXXXXX.log)"
 trap 'rm -f "$LOG"' EXIT
 
@@ -83,4 +86,14 @@ elif reload_rime; then
     echo "已通过 D-Bus 触发 fcitx5-rime 重新部署（无需手动在 fcitx 菜单操作）。"
 else
     echo "未能连接到运行中的 fcitx5，跳过重新部署。"
+fi
+
+# 恢复部署前激活的输入法，避免重启后掉回 keyboard-cn
+if command -v fcitx5-remote >/dev/null 2>&1; then
+    if [[ -n "${PREV_IM:-}" ]] && [[ "$(fcitx5-remote -n 2>/dev/null || true)" != "$PREV_IM" ]]; then
+        fcitx5-remote -s "$PREV_IM" >/dev/null 2>&1 || true
+    fi
+    if [[ "${PREV_STATE:-}" == "2" ]]; then
+        fcitx5-remote -o >/dev/null 2>&1 || true
+    fi
 fi
