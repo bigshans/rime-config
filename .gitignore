@@ -13,3 +13,5 @@ install.yaml
 personal_predict.tsv
 personal_predict.tsv.tmp
 *.userdb.old/
+quick_phrases.tsv
+quick_phrases.tsv.tmp

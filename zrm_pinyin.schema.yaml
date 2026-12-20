@@ -34,6 +34,7 @@ engine:
     - punctuator
     - lua_processor@personal_predict_processor
     - lua_processor@symbol_hint_processor
+    - lua_processor@quick_phrase_processor
     - selector
     - navigator
     - express_editor
@@ -56,6 +57,7 @@ engine:
     # - table_translator@english
     - lua_translator@english_limit
     - lua_translator@personal_predict_translator
+    - lua_translator@quick_phrase_translator
     - script_translator
   filters:
     # - lua_filter@balance_candidate_filter

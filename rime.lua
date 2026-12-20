@@ -30,6 +30,9 @@ personal_predict_translator = personal_predict.translator
 local symbol_hint = require("symbol_hint")
 symbol_hint_processor = symbol_hint.processor
 symbol_hint_translator = symbol_hint.translator
+local quick_phrase = require("quick_phrase")
+quick_phrase_processor = quick_phrase.processor
+quick_phrase_translator = quick_phrase.translator
 -- ]]
 
 local english = require("english")
