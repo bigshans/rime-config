@@ -24,7 +24,6 @@ simplified_clean_filter = require("simplified_clean")
 
 -- processor [[
 prediction_guard_processor = require("prediction_guard")
-select_char_processor = require("select_charactor")
 local personal_predict = require("personal_predict")
 personal_predict_processor = personal_predict.processor
 personal_predict_translator = personal_predict.translator

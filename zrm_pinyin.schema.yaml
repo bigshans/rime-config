@@ -28,7 +28,6 @@ engine:
     - ascii_composer
     - recognizer
     - lua_processor@prediction_guard_processor
-    - lua_processor@select_char_processor
     - key_binder
     - speller
     - punctuator
@@ -60,7 +59,7 @@ engine:
     - simplifier
     - lua_filter@simplified_clean_filter
     # - lua_filter@charset_filter
-    # - lua_filter@w2c_filter
+    - lua_filter@w2c_filter
     - uniquifier
     - lua_filter@drop_duplicate_filter
     - lua_filter@dynamic_freq_filter
