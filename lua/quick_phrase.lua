@@ -1,6 +1,7 @@
 -- 快捷自造词：
 -- 输入候选时按 Ctrl+Alt+E，把当前选中的候选词加入 quick_phrases.tsv
 -- （自动按单字自然码拼出编码），并直接上屏该词。
+-- 删除自造词沿用 Rime 原生键位：Shift+Delete / Ctrl+K（emacs 绑定）。
 -- 之后输入对应编码即可再次打出该词，不需要重新编译整个词库。
 
 local M = {}
@@ -154,13 +155,15 @@ end
 
 function processor.func(key, env)
     if key:release() then return 2 end
-    -- 快捷键：Ctrl+Alt+E 添加；Ctrl+Alt+D 删除
-    if not (key:ctrl() and key:alt()) or key:shift() or key:super() then
-        return 2
-    end
     local kc = key.keycode
-    local is_add = (kc == 0x65 or kc == 0x45) -- e / E
-    local is_del = (kc == 0x64 or kc == 0x44) -- d / D
+    -- 原生删除键位：Shift+Delete，或 emacs 绑定 Ctrl+K
+    local is_del = (key:shift() and not key:ctrl() and not key:alt() and not key:super()
+            and kc == 0xffff)
+        or (key:ctrl() and not key:alt() and not key:shift() and not key:super()
+            and (kc == 0x6b or kc == 0x4b))
+    -- 添加键位：Ctrl+Alt+E
+    local is_add = key:ctrl() and key:alt() and not key:shift() and not key:super()
+        and (kc == 0x65 or kc == 0x45)
     if not is_add and not is_del then
         return 2
     end
