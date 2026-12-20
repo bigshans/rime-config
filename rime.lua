@@ -19,6 +19,7 @@ remove_duplicate_filter = require("remove_duplicate")
 w2c_filter = require("w2c")
 drop_duplicate_filter = require("drop_duplicate")
 dynamic_freq_filter = require("dynamic_freq")
+simplified_clean_filter = require("simplified_clean")
 -- ]]
 
 -- processor [[

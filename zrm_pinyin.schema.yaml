@@ -57,6 +57,7 @@ engine:
   filters:
     # - lua_filter@balance_candidate_filter
     - simplifier
+    - lua_filter@simplified_clean_filter
     # - lua_filter@charset_filter
     # - lua_filter@w2c_filter
     - uniquifier
