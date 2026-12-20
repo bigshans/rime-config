@@ -23,6 +23,9 @@ dynamic_freq_filter = require("dynamic_freq")
 
 -- processor [[
 prediction_guard_processor = require("prediction_guard")
+local personal_predict = require("personal_predict")
+personal_predict_processor = personal_predict.processor
+personal_predict_translator = personal_predict.translator
 -- ]]
 
 local english = require("english")

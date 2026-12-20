@@ -118,6 +118,22 @@ def run_deploy(user_dir):
         return False, str(e)
 
 
+def rebuild_dict_next(user_dir):
+    builder = user_dir / "build_dict_next.py"
+    if not builder.exists():
+        return
+    try:
+        subprocess.run(
+            [sys.executable, str(builder), "--user-dir", str(user_dir)],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=60,
+        )
+    except Exception:  # noqa: BLE001
+        pass
+
+
 HTML = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -498,6 +514,7 @@ class Handler(BaseHTTPRequestHandler):
                     added += 1
                 existing[word] = weight
             write_entries(self.dict_path, existing)
+            rebuild_dict_next(self.user_dir)
             self._send_json({
                 "added": added,
                 "updated": updated,
@@ -524,6 +541,7 @@ class Handler(BaseHTTPRequestHandler):
                         continue
                 entries[word] = weight
             write_entries(self.dict_path, entries)
+            rebuild_dict_next(self.user_dir)
             self._send_json({"saved": len(entries)})
             return
 

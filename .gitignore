@@ -10,3 +10,5 @@ adaptive_freq.tsv
 adaptive_freq.tsv.tmp
 user.yaml
 install.yaml
+personal_predict.tsv
+personal_predict.tsv.tmp

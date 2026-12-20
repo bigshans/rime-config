@@ -30,6 +30,7 @@ engine:
     - key_binder
     - speller
     - punctuator
+    - lua_processor@personal_predict_processor
     - lua_processor@prediction_guard_processor
     - selector
     - navigator
@@ -51,6 +52,7 @@ engine:
     # - table_translator@custom_phrase
     # - table_translator@english
     - lua_translator@english_limit
+    - lua_translator@personal_predict_translator
     - script_translator
   filters:
     # - lua_filter@balance_candidate_filter

@@ -16,6 +16,7 @@
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -142,6 +143,11 @@ def main():
 
     print(f"已写入 {out_path}")
     print(f"新增 {total_added} 条，更新 {total_updated} 条，跳过 {total_skipped} 条，共 {len(existing)} 条")
+    builder = script_dir / "build_dict_next.py"
+    if builder.exists():
+        r = subprocess.run([sys.executable, str(builder), "--user-dir", str(out_path.parent)],
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print((r.stdout or "").strip())
     ext = out_path.parent / "zrm_pinyin.extended.dict.yaml"
     if ext.exists() and "zrm_pinyin.custom" not in ext.read_text(encoding="utf-8", errors="ignore"):
         print("提示: 请确认 zrm_pinyin.extended.dict.yaml 的 import_tables 中包含 zrm_pinyin.custom", file=sys.stderr)
