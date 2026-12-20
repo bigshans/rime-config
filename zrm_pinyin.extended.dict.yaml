@@ -15,5 +15,6 @@ import_tables:
   - yuanshen
   - zrm_pinyin.jianma
   - zrm_pinyin.starrail
+  - zrm_pinyin.custom
   # - zrm_pinyin.append
   # - zrm_pinyin.cn_en

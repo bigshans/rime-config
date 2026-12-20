@@ -1,0 +1,11 @@
+---
+name: zrm_pinyin.custom
+version: "1.0"
+sort: by_weight
+columns:
+  - text
+  - weight
+use_preset_vocabulary: true
+...
+
+# 用 ./import-wordlist.py 词表.txt 生成/更新本文件
