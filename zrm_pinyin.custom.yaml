@@ -2,6 +2,9 @@ patch:
   # 关闭用户词典调频：词序只由词库权重决定，不再被历史选择慢慢顶乱
   # （想恢复自动调频改回 true，或定期删掉 zrm_pinyin.userdb 重置）
   "translator/enable_user_dict": false
+  # 长词/短语补全：输入前缀时补全多音节长词
+  "translator/enable_completion": true
+  "translator/enable_word_completion": true
   # 长句多给几个成句候选，而不是只给一条
   "translator/max_sentences": 8
   # 语法模型（万象 LTS 简体）：上下文化词组/断句打分
