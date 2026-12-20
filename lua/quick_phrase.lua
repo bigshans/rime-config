@@ -10,6 +10,8 @@ local db = require('db')
 
 local words = {}       -- code -> { word1, word2, ... }
 local loaded = false
+local last_commit = nil  -- { text, code, ts } 最近一次正常上屏的中文词
+local commit_conn = nil
 
 local function split(str, sep)
     local t = {}
@@ -151,6 +153,25 @@ local processor = {}
 
 function processor.init(env)
     load(env)
+    -- 记住最近一次正常上屏的中文词，便于上屏后按 Ctrl+Alt+E 补加
+    local ctx = env.engine.context
+    if commit_conn then
+        commit_conn:disconnect()
+    end
+    commit_conn = ctx.commit_notifier:connect(function(c)
+        local text = c:get_commit_text()
+        if not text or utf8.len(text) < 2 or not has_cjk(text) then
+            return
+        end
+        local input = c.input
+        if not input or input == "" then
+            return
+        end
+        local code = input:gsub("[^A-Za-z]", ""):lower()
+        if code ~= "" then
+            last_commit = { text = text, code = code, ts = os.time() }
+        end
+    end)
 end
 
 function processor.func(key, env)
@@ -168,10 +189,17 @@ function processor.func(key, env)
         return 2
     end
     local ctx = env.engine.context
-    if ctx.input == "" or not ctx:has_menu() then
+    local composing = (ctx.input ~= "" and ctx:has_menu())
+    local cand = composing and ctx:get_selected_candidate() or nil
+    if not composing then
+        -- 刚上屏完也可以补加：Ctrl+Alt+E 对最近上屏的中文词生效
+        if is_add and last_commit and (os.time() - last_commit.ts) <= 10 then
+            save_word(env, last_commit.code, last_commit.text)
+            last_commit = nil
+            return 1 -- kAccepted
+        end
         return 2
     end
-    local cand = ctx:get_selected_candidate()
     if not cand then return 2 end
     local text = cand.text
     if not text or utf8.len(text) < 2 or not has_cjk(text) then
@@ -206,6 +234,10 @@ function processor.func(key, env)
 end
 
 function processor.fini(env)
+    if commit_conn then
+        commit_conn:disconnect()
+        commit_conn = nil
+    end
 end
 
 M.translator = translator
