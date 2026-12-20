@@ -96,10 +96,15 @@ function processor.func(key, env)
     if not text or utf8.len(text) < 2 or not has_cjk(text) then
         return 2
     end
+    local composing = (ctx.input ~= "" and ctx:has_menu())
     if append_word(text) then
         trigger_hot_reload()
     end
     last_commit = nil
+    if composing then
+        env.engine:commit_text(text)
+        ctx:clear()
+    end
     return 1
 end
 
