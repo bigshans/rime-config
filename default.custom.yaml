@@ -12,6 +12,8 @@ patch:
   ascii_composer/switch_key:
     # Shift_L: noop
     # Shift_R: noop
+    # 中英切换统一由 Rime 负责（单按 Ctrl_L 双向切换 ascii_mode）
+    # 注意：fcitx5 的 TriggerKeys/AltTriggerKeys 不能绑单键 Ctrl，否则双重切换
     Control_L: commit_text
     # Control_R: inline_ascii
     # Caps_Lock: clear
