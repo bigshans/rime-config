@@ -4,7 +4,8 @@
 --        不编译词库、立即生效；重启系统或 fcitx5 进程重启后自动清空
 --        （用 /proc/self/stat 的 pid+启动时间戳判断）。
 --        普通词库词（type 为 phrase/completion/user_phrase）不会进临时表。
---        另外：3 秒内连续手选的单个汉字（逐字上屏）会自动拼接成临时词（最多 4 字）。
+--        另外：连续上屏的中文（逐字/逐词手选，不限时间）会自动拼接成临时词（最多 4 字），
+--        如先选「临时」再选「词」→ 收录「临时词」。
 --   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（无条件，显式操作）。
 --   Ctrl+Alt+E：写入真实用户词典 zrm_pinyin.user.dict.yaml（持久），后台重编译词库并热重载。
 -- 三种方式都支持：候选高亮时，或刚上屏后 10 秒内。
@@ -15,13 +16,12 @@ local M = {}
 local last_commit = nil
 local last_input = ""
 local commit_conn = nil
--- 连续单字上屏拼接（手选组词）：短时间内的单个汉字上屏拼成一个临时词
-local recent = { text = "", code = "", ts = 0, chars = 0 }
-local STITCH_WINDOW = 3 -- 秒
-local STITCH_MAX = 4    -- 最多拼接的字数
+-- 连续上屏拼接（手选组词）：每次上屏的中文部分依次拼起来，不限时间，最多 4 字
+local recent = { text = "", code = "", chars = 0, parts = 0 }
+local STITCH_MAX = 4 -- 最多拼接的字数
 
 local function reset_recent()
-    recent.text, recent.code, recent.ts, recent.chars = "", "", 0, 0
+    recent.text, recent.code, recent.chars, recent.parts = "", "", 0, 0
 end
 
 local function read_file(path)
@@ -220,29 +220,25 @@ function processor.init(env)
             reset_recent()
             return
         end
+        if code == "" then return end
 
+        -- 单次提交本身够长：仅词库没有的组合词（sentence 类型，2~4 字）直接收录
+        if len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN and AUTO_TYPES[ctype] then
+            save_temp(code, text)
+        end
         if len >= 2 then
             last_commit = { text = text, ts = now, code = last_input }
-            -- 临时词自动收录：只收词库没有的组合词（phrase/completion/user_phrase 等都跳过）
-            if AUTO_TYPES[ctype] and len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN and code ~= "" then
-                save_temp(code, text)
-            end
-            reset_recent()
-            return
         end
 
-        -- 单个汉字：可能是逐字手选组词的一部分，和前面的单字提交拼接
-        if code == "" then return end
-        if recent.chars > 0 and (now - recent.ts) <= STITCH_WINDOW
-            and recent.chars < STITCH_MAX then
-            recent.text = recent.text .. text
-            recent.code = recent.code .. code
-            recent.chars = recent.chars + 1
-        else
-            recent.text, recent.code, recent.chars = text, code, 1
+        -- 连续上屏拼接：不限时间，逐字/逐词手选都可以拼（如 临时 + 词 → 临时词）
+        if len > STITCH_MAX or recent.chars + len > STITCH_MAX then
+            reset_recent()
         end
-        recent.ts = now
-        if recent.chars >= 2 then
+        recent.text = recent.text .. text
+        recent.code = recent.code .. code
+        recent.chars = recent.chars + len
+        recent.parts = recent.parts + 1
+        if recent.parts >= 2 and recent.chars >= AUTO_MIN_LEN then
             save_temp(recent.code, recent.text)
             last_commit = { text = recent.text, ts = now, code = recent.code }
         end
