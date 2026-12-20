@@ -26,10 +26,12 @@ switches:
 
 engine:
   processors:
+    # 必须在 ascii_composer 之前：英文直通（ascii_mode）时 ascii_composer 直接
+    # kRejected 拦掉所有按键，后面的 processor 根本看不到 Ctrl+Alt+E
+    - lua_processor@user_phrase_processor
     - ascii_composer
     - recognizer
     - lua_processor@prediction_guard_processor
-    - lua_processor@user_phrase_processor
     - key_binder
     - speller
     - punctuator
