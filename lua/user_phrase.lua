@@ -1,8 +1,10 @@
 -- 自造词：
---   自动：每次上屏的中文词组都会自动记入临时词表（/dev/shm/rime-temp-phrases.tsv，tmpfs），
---        下次输入同一编码即可再次候选（显示“临时”）；不编译词库、立即生效。
---        重启系统或 fcitx5 进程重启后自动清空（用 /proc/self/stat 的 pid+启动时间戳判断）。
---   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（同上）。
+--   临时词（自动）：只收录“词库里没有的组合词”——上屏候选 type == "sentence" 且 2~4 字，
+--        记入 /dev/shm/rime-temp-phrases.tsv（tmpfs），下次同一编码可再候选（标“临时”）；
+--        不编译词库、立即生效；重启系统或 fcitx5 进程重启后自动清空
+--        （用 /proc/self/stat 的 pid+启动时间戳判断）。
+--        普通词库词（type 为 phrase/completion/user_phrase）不会进临时表。
+--   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（无条件，显式操作）。
 --   Ctrl+Alt+E：写入真实用户词典 zrm_pinyin.user.dict.yaml（持久），后台重编译词库并热重载。
 -- 三种方式都支持：候选高亮时，或刚上屏后 10 秒内。
 -- 删除：编辑 zrm_pinyin.user.dict.yaml，或直接重启 fcitx5 清掉临时词。
@@ -40,9 +42,13 @@ local function pick_temp_dir()
     return "/tmp"
 end
 
-local TEMP_DIR = pick_temp_dir()
+local TEMP_DIR = os.getenv("RIME_TEMP_PHRASE_DIR") or pick_temp_dir()
 local TEMP_PATH = TEMP_DIR .. "/rime-temp-phrases.tsv"
 local TEMP_MARK = TEMP_DIR .. "/rime-temp-phrases.start"
+
+-- 自动收录临时词的候选类型与长度限制：只记词库里没有的组合词
+local AUTO_TYPES = { sentence = true }
+local AUTO_MIN_LEN, AUTO_MAX_LEN = 2, 4
 
 local function has_cjk(text)
     for _, cp in utf8.codes(text) do
@@ -195,10 +201,16 @@ function processor.init(env)
         local text = c:get_commit_text()
         if text and (utf8.len(text) or 0) >= 2 and has_cjk(text) then
             last_commit = { text = text, ts = os.time(), code = last_input }
-            -- 临时词自动收录：上屏的中文词组直接记入内存临时表，重启即失效
-            local code = norm_code(last_input)
-            if code ~= "" then
-                save_temp(code, text)
+            -- 临时词自动收录：只收词库没有的组合词（phrase/completion/user_phrase 等都跳过）
+            local sel = nil
+            pcall(function() sel = c:get_selected_candidate() end)
+            local ctype = (sel and sel.type) or ""
+            local len = utf8.len(text) or 0
+            if AUTO_TYPES[ctype] and len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN then
+                local code = norm_code(last_input)
+                if code ~= "" then
+                    save_temp(code, text)
+                end
             end
         end
     end)
