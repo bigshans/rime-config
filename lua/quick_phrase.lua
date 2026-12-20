@@ -139,10 +139,32 @@ end
 
 function translator.func(input, seg, env)
     load(env)
-    local list = words[input]
-    if not list then return end
-    for _, word in ipairs(list) do
+    local norm = (input or ""):gsub("[^A-Za-z]", ""):lower()
+    if norm == "" then return end
+
+    local exact = {}
+    local prefixed = {}
+    for code, list in pairs(words) do
+        if code == norm then
+            for _, word in ipairs(list) do
+                exact[#exact + 1] = word
+            end
+        elseif #norm >= 2 and code:sub(1, #norm) == norm then
+            for _, word in ipairs(list) do
+                prefixed[#prefixed + 1] = { word = word, code = code }
+            end
+        end
+    end
+    for _, word in ipairs(exact) do
         yield(Candidate("quick_phrase", seg.start, seg._end, word, ""))
+    end
+    table.sort(prefixed, function(a, b)
+        if #a.code == #b.code then return a.word < b.word end
+        return #a.code < #b.code
+    end)
+    for _, item in ipairs(prefixed) do
+        yield(Candidate("quick_phrase", seg.start, seg._end, item.word,
+            "~" .. item.code:sub(#norm + 1)))
     end
 end
 
