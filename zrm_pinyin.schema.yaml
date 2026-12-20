@@ -29,7 +29,6 @@ engine:
     - ascii_composer
     - recognizer
     - lua_processor@prediction_guard_processor
-    - lua_processor@quick_phrase_processor
     - key_binder
     - speller
     - punctuator
@@ -57,7 +56,6 @@ engine:
     # - table_translator@english
     - lua_translator@english_limit
     - lua_translator@personal_predict_translator
-    - lua_translator@quick_phrase_translator
     - script_translator
   filters:
     # - lua_filter@balance_candidate_filter
