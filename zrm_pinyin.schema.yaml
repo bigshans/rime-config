@@ -32,6 +32,7 @@ engine:
     - speller
     - punctuator
     - lua_processor@personal_predict_processor
+    - lua_processor@symbol_hint_processor
     - selector
     - navigator
     - express_editor
@@ -43,6 +44,7 @@ engine:
     - punct_segmentor
     - fallback_segmentor
   translators:
+    - lua_translator@symbol_hint_translator
     - punct_translator
     - reverse_lookup_translator
     - lua_translator@english_translator

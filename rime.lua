@@ -27,6 +27,9 @@ prediction_guard_processor = require("prediction_guard")
 local personal_predict = require("personal_predict")
 personal_predict_processor = personal_predict.processor
 personal_predict_translator = personal_predict.translator
+local symbol_hint = require("symbol_hint")
+symbol_hint_processor = symbol_hint.processor
+symbol_hint_translator = symbol_hint.translator
 -- ]]
 
 local english = require("english")
