@@ -1,0 +1,5 @@
+patch:
+  # 终端里 Rime 默认英文直通（ascii_mode），不影响其他程序中文输入
+  # 进中文：单按左 Ctrl（Rime 自带 ascii_mode 切换）
+  "app_options/konsole/ascii_mode": true
+  "app_options/yakuake/ascii_mode": true

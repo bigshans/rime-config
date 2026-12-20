@@ -9,13 +9,12 @@ patch:
     - schema: zrm_pinyin
   menu/page_size: 9
   custom_phrase/enable_completion: true
-  # 中英切换统一交由 fcitx5 的单键 Ctrl（见 ~/.config/fcitx5/config）
-  # Rime 不得再有自己的中英状态，否则会与 fcitx5 双重切换：
-  # 修饰键事件会被透传进来，vim 里 Ctrl+w/Ctrl+[ 之类会误翻 ascii_mode
+  # 中英切换（Rime ascii_mode）由单按左 Ctrl 双向切换，fcitx5 不再绑单键 Ctrl
+  # librime 1.14+ 对修饰键单击有 500ms 判定 + 常规按键按下即取消，Ctrl 组合键不会误触
   ascii_composer/switch_key:
     Shift_L: noop
     Shift_R: noop
-    Control_L: noop
+    Control_L: commit_text
     Control_R: noop
     Caps_Lock: noop
   # key_binder/bindings:
