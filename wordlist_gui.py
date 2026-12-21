@@ -11,6 +11,7 @@
 import argparse
 import errno
 import json
+import os
 import re
 import subprocess
 import sys
@@ -82,6 +83,132 @@ def load_existing(path):
             weight = parts[1].strip() if len(parts) > 1 and parts[1].strip() else None
             entries[word] = weight
     return entries
+
+
+SHARED_DATA_DIR = Path(os.environ.get("RIME_SHARED_DATA_DIR", "/usr/share/rime-data"))
+
+# 导入目标词库：key -> (文件名, 缺失时使用的头部)
+TARGETS = {
+    "custom": ("zrm_pinyin.custom.dict.yaml", None),
+    "private": (
+        "zrm_pinyin.private.dict.yaml",
+        '---\nname: zrm_pinyin.private\nversion: "1.0"\nsort: by_weight\n'
+        "use_preset_vocabulary: true\n...\n\n",
+    ),
+    "user": (
+        "zrm_pinyin.user.dict.yaml",
+        '---\nname: zrm_pinyin.user\nversion: "2020.12.27"\nsort: by_weight\n'
+        "use_preset_vocabulary: true\n...\n\n",
+    ),
+    "main": ("zrm_pinyin.dict.yaml", None),
+}
+TARGET_LABELS = {
+    "custom": "自定义词库",
+    "private": "私人词库",
+    "user": "用户词库",
+    "main": "主词库",
+}
+
+_DICT_WORDS_CACHE = {}
+
+
+def iter_import_names(user_dir):
+    """按 zrm_pinyin.extended.dict.yaml 的 import_tables 列出词库名。"""
+    ext = user_dir / "zrm_pinyin.extended.dict.yaml"
+    names = []
+    if ext.exists():
+        in_imports = False
+        for line in ext.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = line.strip()
+            if s.startswith("import_tables"):
+                in_imports = True
+                continue
+            if in_imports:
+                if s.startswith("-"):
+                    name = s[1:].strip().strip("\"'")
+                    if name and not name.startswith("#") and name not in names:
+                        names.append(name)
+                elif s and not s.startswith("#"):
+                    break
+    for extra in ("zrm_pinyin.custom", "zrm_pinyin.private", "zrm_pinyin.user"):
+        if extra not in names:
+            names.append(extra)
+    return names
+
+
+def active_dict_sources(user_dir):
+    result = []
+    for name in iter_import_names(user_dir):
+        for base in (user_dir, SHARED_DATA_DIR):
+            p = base / f"{name}.dict.yaml"
+            if p.exists():
+                result.append((name, p))
+                break
+    return result
+
+
+def dict_words(path):
+    """读取一个 .dict.yaml 的词条集合（缓存，按 mtime/size 失效）。"""
+    st = path.stat()
+    sig = (st.st_mtime_ns, st.st_size)
+    cached = _DICT_WORDS_CACHE.get(path)
+    if cached and cached[0] == sig:
+        return cached[1]
+    words = set()
+    in_body = False
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        for line in f:
+            raw = line.rstrip("\r\n")
+            if not in_body:
+                if raw.strip() == "...":
+                    in_body = True
+                continue
+            if not raw or raw.lstrip().startswith("#"):
+                continue
+            word = raw.split("\t", 1)[0].strip()
+            if word:
+                words.add(word)
+    _DICT_WORDS_CACHE[path] = (sig, words)
+    return words
+
+
+def find_duplicates(user_dir, words, include_custom=True):
+    """返回 {word: [来源词库名...]}，与当前生效的全部词库比较。"""
+    remaining = set(words)
+    found = {}
+    if not remaining:
+        return found
+    for name, path in active_dict_sources(user_dir):
+        if not include_custom and name == "zrm_pinyin.custom":
+            continue
+        if not remaining:
+            break
+        hits = remaining & dict_words(path)
+        for w in hits:
+            found.setdefault(w, []).append(name)
+        remaining -= hits
+    return found
+
+
+def append_bare_words(path, words, header=None):
+    """向已有词库文件追加裸词行（不重写原文件内容），返回追加条数。"""
+    if not words:
+        return 0
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(header or "", encoding="utf-8")
+    need_nl = False
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        if f.tell() > 0:
+            f.seek(-1, os.SEEK_END)
+            need_nl = f.read(1) != b"\n"
+    with open(path, "a", encoding="utf-8") as f:
+        if need_nl:
+            f.write("\n")
+        for word in words:
+            f.write(word + "\n")
+    return len(words)
 
 
 def write_entries(path, entries):
@@ -162,7 +289,7 @@ h1 { font-size: 22px; margin: 0 0 4px; }
   padding: 16px 18px; margin-bottom: 16px; }
 .card h2 { font-size: 15px; margin: 0 0 12px; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-textarea, input[type=text], input[type=number] { background: var(--bg); color: var(--text);
+textarea, input[type=text], input[type=number], select { background: var(--bg); color: var(--text);
   border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; }
 textarea { width: 100%; min-height: 130px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; }
 button { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 8px;
@@ -197,6 +324,17 @@ input[type=number] { width: 110px; }
 
   <div class="card">
     <h2>导入词表</h2>
+    <div class="row" style="margin-bottom: 12px;">
+      <label class="chk">导入目标：
+        <select id="target">
+          <option value="custom">自定义词库 zrm_pinyin.custom.dict.yaml</option>
+          <option value="private">私人词库 zrm_pinyin.private.dict.yaml</option>
+          <option value="user">用户词库 zrm_pinyin.user.dict.yaml</option>
+          <option value="main">主词库 zrm_pinyin.dict.yaml</option>
+        </select>
+      </label>
+      <span class="small">导入时会与当前生效词库（extended imports、私人词库、自定义词库）比对，重复字词自动跳过；非自定义词库仅追加裸词、忽略权重。</span>
+    </div>
     <div class="drop" id="drop">把词表文件拖到这里，或点击选择文件（支持 .txt / .tsv / .dict.yaml）</div>
     <input type="file" id="file" multiple class="hidden" accept=".txt,.tsv,.yaml,.yml,text/plain">
     <textarea id="importText" placeholder="也可以直接粘贴：每行 词 或 词<TAB>权重&#10;例：&#10;绝绝子&#9;50000&#10;赛博朋克&#9;80000&#10;硬核"></textarea>
@@ -239,6 +377,7 @@ let entries = [];      // [[word, weight|null], ...]
 let previewEntries = null;
 let pendingText = "";
 const MAX_RENDER = 500;
+const TARGET_LABELS = {custom: "自定义词库", private: "私人词库", user: "用户词库", main: "主词库"};
 
 function showLog(msg, isErr) {
   const el = $("log");
@@ -309,26 +448,34 @@ async function parsePreview() {
   const text = $("importText").value;
   if (!text.trim()) { showLog("请先拖入文件或粘贴词表。", true); return; }
   const defW = parseInt($("defWeight").value || "0", 10);
+  const target = $("target").value;
+  const mode = document.querySelector('input[name=mode]:checked').value;
   const d = await api("/api/preview", {
     method: "POST",
-    body: JSON.stringify({text, default_weight: defW > 0 ? defW : null})
+    body: JSON.stringify({text, default_weight: defW > 0 ? defW : null, target, mode})
   });
   previewEntries = d.entries || [];
   pendingText = text;
-  $("previewInfo").textContent = `有效 ${d.valid} 条，跳过 ${d.skipped} 条（非纯中文行）`;
+  const newCount = d.new_count ?? previewEntries.filter(e => e.status === "new").length;
+  $("previewInfo").textContent = `有效 ${d.valid} 条：可导入 ${newCount} 条，重复已存在 ${d.duplicates ?? 0} 条（自动跳过），格式跳过 ${d.skipped} 条`;
   const tbody = $("previewBody");
   tbody.innerHTML = "";
   previewEntries.slice(0, 200).forEach(e => {
     const tr = document.createElement("tr");
     const td1 = document.createElement("td"); td1.textContent = e.word;
     const td2 = document.createElement("td"); td2.textContent = e.weight == null ? "预设词频" : e.weight;
-    const td3 = document.createElement("td"); td3.textContent = e.status === "update" ? "更新" : "新增";
-    if (e.status === "update") td3.className = "ok";
+    const td3 = document.createElement("td");
+    if (e.status === "duplicate") {
+      td3.textContent = "已存在" + (e.sources && e.sources.length ? "：" + e.sources.join("、") : "");
+    } else {
+      td3.textContent = "新增";
+      td3.className = "ok";
+    }
     tr.append(td1, td2, td3);
     tbody.appendChild(tr);
   });
   $("previewBox").classList.remove("hidden");
-  $("importBtn").disabled = previewEntries.length === 0;
+  $("importBtn").disabled = newCount === 0;
   if (previewEntries.length > 200) {
     $("previewInfo").textContent += `（预览仅显示前 200 条）`;
   }
@@ -337,14 +484,16 @@ async function parsePreview() {
 async function doImport() {
   if (!pendingText.trim() || !previewEntries) return;
   const defW = parseInt($("defWeight").value || "0", 10);
-  const mode = document.querySelector('input[name=mode]:checked').value;
+  const target = $("target").value;
+  const mode = target === "custom" ? document.querySelector('input[name=mode]:checked').value : "merge";
   $("importBtn").disabled = true;
   try {
     const d = await api("/api/import", {
       method: "POST",
-      body: JSON.stringify({text: pendingText, default_weight: defW > 0 ? defW : null, mode})
+      body: JSON.stringify({text: pendingText, default_weight: defW > 0 ? defW : null, target, mode})
     });
-    showLog(`导入完成：新增 ${d.added}，更新 ${d.updated}，跳过 ${d.skipped}，当前共 ${d.total} 条。`);
+    const label = TARGET_LABELS[d.target] || d.target;
+    showLog(`导入到${label}完成：新增 ${d.added}，跳过重复 ${d.duplicates}，格式跳过 ${d.skipped}，目标词库共 ${d.total} 条。`);
     $("importText").value = "";
     $("previewBox").classList.add("hidden");
     $("previewInfo").textContent = "";
@@ -409,6 +558,17 @@ $("importText").addEventListener("input", () => {
   previewEntries = null; $("importBtn").disabled = true;
 });
 $("previewBtn").addEventListener("click", () => parsePreview().catch(e => showLog(String(e), true)));
+$("target").addEventListener("change", () => {
+  const isCustom = $("target").value === "custom";
+  document.querySelector('input[name=mode][value=replace]').disabled = !isCustom;
+  if (!isCustom) document.querySelector('input[name=mode][value=merge]').checked = true;
+  previewEntries = null;
+  $("importBtn").disabled = true;
+});
+document.querySelectorAll('input[name=mode]').forEach(el => el.addEventListener("change", () => {
+  previewEntries = null;
+  $("importBtn").disabled = true;
+}));
 $("importBtn").addEventListener("click", doImport);
 $("saveBtn").addEventListener("click", doSave);
 $("deployBtn").addEventListener("click", doDeploy);
@@ -485,42 +645,65 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/preview":
             text = body.get("text", "")
             def_w = body.get("default_weight")
+            target = body.get("target", "custom")
+            if target not in TARGETS:
+                target = "custom"
+            mode = body.get("mode", "merge")
             parsed, skipped = parse_wordlist(text, def_w)
-            existing = load_existing(self.dict_path)
+            include_custom = not (target == "custom" and mode == "replace")
+            dups = find_duplicates(self.user_dir, parsed.keys(), include_custom=include_custom)
             entries = []
             for word, weight in parsed.items():
+                sources = dups.get(word)
                 entries.append({
                     "word": word,
                     "weight": weight,
-                    "status": "update" if word in existing else "new",
+                    "status": "duplicate" if sources else "new",
+                    "sources": sources or [],
                 })
+            new_count = sum(1 for e in entries if e["status"] == "new")
             self._send_json({
                 "entries": entries,
                 "valid": len(parsed),
+                "new_count": new_count,
+                "duplicates": len(dups),
                 "skipped": skipped,
+                "target": target,
             })
             return
 
         if path == "/api/import":
             text = body.get("text", "")
             def_w = body.get("default_weight")
-            mode = body.get("mode", "merge")
+            target = body.get("target", "custom")
+            if target not in TARGETS:
+                target = "custom"
+            mode = body.get("mode", "merge") if target == "custom" else "merge"
             parsed, skipped = parse_wordlist(text, def_w)
-            existing = {} if mode == "replace" else load_existing(self.dict_path)
-            added = updated = 0
-            for word, weight in parsed.items():
-                if word in existing:
-                    updated += 1
-                else:
-                    added += 1
-                existing[word] = weight
-            write_entries(self.dict_path, existing)
+            include_custom = not (target == "custom" and mode == "replace")
+            dups = find_duplicates(self.user_dir, parsed.keys(), include_custom=include_custom)
+            new_items = [(w, wt) for w, wt in parsed.items() if w not in dups]
+            duplicate_count = len(parsed) - len(new_items)
+            filename, header = TARGETS[target]
+            target_path = self.user_dir / filename
+            if target == "custom":
+                existing = {} if mode == "replace" else load_existing(target_path)
+                for word, weight in new_items:
+                    existing[word] = weight
+                write_entries(target_path, existing)
+                added = len(new_items)
+                total = len(existing)
+            else:
+                # 其他词库：追加裸词，保留原文件内容与顺序
+                added = append_bare_words(target_path, [w for w, _ in new_items], header)
+                total = len(load_existing(target_path))
             rebuild_dict_next(self.user_dir)
             self._send_json({
                 "added": added,
-                "updated": updated,
+                "duplicates": duplicate_count,
                 "skipped": skipped,
-                "total": len(existing),
+                "total": total,
+                "target": target,
             })
             return
 
