@@ -568,7 +568,6 @@ function processor.init(env)
                     local status = promote_word(env, text, entry.code, entry.aux)
                     if status == "ok" then
                         temp_remove_word(text)
-                        notify("已升级为自造词：" .. text .. "（使用 " .. count .. " 次，即时生效）")
                     elseif status == "exists" then
                         temp_remove_word(text)
                     else
