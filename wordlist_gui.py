@@ -9,6 +9,7 @@
 """
 
 import argparse
+import errno
 import json
 import re
 import subprocess
@@ -553,6 +554,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send_error(404)
 
 
+def open_browser(url):
+    """尝试打开浏览器；成功返回 True，失败返回 False。"""
+    try:
+        if webbrowser.open(url):
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    for cmd in (["xdg-open", url], ["gio", "open", url]):
+        try:
+            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+        except Exception:  # noqa: BLE001
+            continue
+    return False
+
+
 def main():
     ap = argparse.ArgumentParser(description="自然码自定义词库网页管理")
     ap.add_argument("--port", type=int, default=8765)
@@ -565,23 +582,41 @@ def main():
     user_dir = Path(args.user_dir).expanduser().resolve() if args.user_dir else script_dir
     Handler.user_dir = user_dir
 
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
-    url = f"http://{args.host}:{args.port}/"
-    print(f"自然码自定义词库管理：{url}")
-    print(f"词库文件：{user_dir / 'zrm_pinyin.custom.dict.yaml'}")
-    print("按 Ctrl+C 退出。")
-    if not args.no_open:
+    port = args.port
+    server = None
+    for _ in range(20):
         try:
-            webbrowser.open(url)
-        except Exception:  # noqa: BLE001
-            pass
+            server = ThreadingHTTPServer((args.host, port), Handler)
+            break
+        except OSError as e:
+            if e.errno == errno.EADDRINUSE:
+                port += 1
+                continue
+            print(f"无法监听 {args.host}:{port}：{e}", file=sys.stderr, flush=True)
+            return 1
+    if server is None:
+        print(f"端口 {args.port}~{port} 都被占用，无法启动。", file=sys.stderr, flush=True)
+        return 1
+    if port != args.port:
+        print(f"端口 {args.port} 被占用，改用 {port}。", flush=True)
+
+    url = f"http://{args.host}:{port}/"
+    print(f"自然码自定义词库管理：{url}", flush=True)
+    print(f"词库文件：{user_dir / 'zrm_pinyin.custom.dict.yaml'}", flush=True)
+    print("按 Ctrl+C 退出。", flush=True)
+    if not args.no_open:
+        if not open_browser(url):
+            print("未能自动打开浏览器，请手动在浏览器访问上面的 URL。", flush=True)
+        else:
+            print("已请求打开浏览器；若页面无法访问，请检查系统代理是否绕过 localhost/127.0.0.1。", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         server.server_close()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
