@@ -16,3 +16,6 @@ personal_predict.tsv.tmp
 
 # 私人词库（个人自造词，不入版本库）
 zrm_pinyin.private.dict.yaml
+
+# 部署时由 build_word_bloom.py 生成的词库存在性过滤器
+zrm_words.bloom

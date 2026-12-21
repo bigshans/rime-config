@@ -37,6 +37,9 @@ LOG="$(mktemp /tmp/rime-deploy.XXXXXX.log)"
 trap 'rm -f "$LOG"' EXIT
 
 echo "==> 部署 Rime：$SCRIPT_DIR"
+if command -v python3 >/dev/null 2>&1 && [[ -f "$SCRIPT_DIR/build_word_bloom.py" ]]; then
+    python3 "$SCRIPT_DIR/build_word_bloom.py" "$SCRIPT_DIR" || echo "警告：Bloom 过滤器生成失败，将沿用旧文件" >&2
+fi
 if ! rime_deployer --build "$SCRIPT_DIR" "$SHARED_DIR" >"$LOG" 2>&1; then
     echo "部署失败，日志如下：" >&2
     cat "$LOG" >&2

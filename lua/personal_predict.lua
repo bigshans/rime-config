@@ -348,6 +348,112 @@ end
 function translator.fini(env)
 end
 
+
+-- ===== 上下文词频（吸收自万象 user_predict 的「上下文调频」） =====
+-- 在输入下一个词时，按上一个已上屏词（上文）对应的历史搭配分数，对同码、同字数的整词候选重排。
+-- 数据复用 personal_predict.tsv 的 (上文 -> 下词) 计数，无需另建数据库。
+local context_filter = {}
+
+local function han_len(s)
+    if not s or s == "" then return nil end
+    local n = 0
+    for _, cp in utf8.codes(s) do
+        if (cp >= 0x4E00 and cp <= 0x9FFF)
+            or (cp >= 0x3400 and cp <= 0x4DBF)
+            or (cp >= 0xF900 and cp <= 0xFAFF) then
+            n = n + 1
+        else
+            return nil
+        end
+    end
+    return n
+end
+
+local CONTEXT_TYPES = { phrase = true, user_phrase = true, temp_phrase = true, simplified = true }
+
+function context_filter.init(env)
+    local config = env.engine.schema.config
+    env.enabled = cfg_bool(config, "personal_predict/enable", true)
+        and cfg_bool(config, "personal_predict/context_reorder", true)
+    env.timeout = cfg_num(config, "personal_predict/context_timeout_seconds", 10)
+    env.window = cfg_num(config, "personal_predict/context_window", 50)
+    if env.window < 2 then env.window = 50 end
+    env.half_life = cfg_num(config, "personal_predict/half_life_days", 30) * 86400
+    if env.half_life <= 0 then env.half_life = 30 * 86400 end
+end
+
+function context_filter.func(input, env)
+    local ctx = env.engine.context
+    if not env.enabled or not ctx:get_option("context_freq") then
+        for cand in input:iter() do yield(cand) end
+        return
+    end
+    local code = ctx.input or ""
+    local head = state.current_head
+    local nexts = head and state.personal[head]
+    local now = os.time()
+    if code == "" or not head or not nexts or next(nexts) == nil
+        or (now - (state.last_time or 0)) > env.timeout then
+        for cand in input:iter() do yield(cand) end
+        return
+    end
+
+    -- 只缓冲开头一屏左右（默认 50 个），避免为了排序展开整条候选流
+    local iter, source, control = input:iter()
+    local window = {}
+    for i = 1, env.window do
+        control = iter(source, control)
+        if not control then break end
+        window[i] = control
+    end
+    if #window == 0 then return end
+
+    -- 只调整消费完整输入、类型为词条且字数最少的那一组同码词
+    local last = #code
+    local slots, words, length = {}, {}, nil
+    for i, cand in ipairs(window) do
+        if (cand._end or 0) == last and CONTEXT_TYPES[cand.type] then
+            local n = han_len(cand.text)
+            if n and (not length or n < length) then
+                if length then slots, words = {}, {} end
+                length = n
+            end
+            if n and n == length then
+                slots[#slots + 1] = i
+                words[#words + 1] = cand.text
+            end
+        end
+    end
+    if #slots > 1 then
+        local scored, any = {}, false
+        for i, word in ipairs(words) do
+            local rec = nexts[word]
+            local score = 0
+            if rec then
+                score = decay(rec.s, now - rec.t, env.half_life)
+                if score > 0 then any = true end
+            end
+            scored[i] = { cand = window[slots[i]], score = score, idx = i }
+        end
+        if any then
+            table.sort(scored, function(a, b)
+                if a.score ~= b.score then return a.score > b.score end
+                return a.idx < b.idx
+            end)
+            for i, item in ipairs(scored) do
+                window[slots[i]] = item.cand
+            end
+        end
+    end
+
+    for _, cand in ipairs(window) do yield(cand) end
+    for cand in iter, source, control do yield(cand) end
+end
+
+function context_filter.fini(env) end
+
+M.context_filter = context_filter
+
 M.processor = processor
 M.translator = translator
 return M

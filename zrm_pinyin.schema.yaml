@@ -60,8 +60,10 @@ engine:
     - lua_translator@english_limit
     - lua_translator@personal_predict_translator
     - script_translator
-    # 临时词：匹配编码时提高 quality 优先显示（带“临时”注释；重复由 uniquifier 去重）
+    # 临时词：匹配编码时优先显示（带〔临时〕注释）
     - lua_translator@user_phrase_translator
+    # 无感造词：读取升级写入的 Rime 用户词典 zrm_auto.userdb
+    - script_translator@user_dict_set
   filters:
     # - lua_filter@balance_candidate_filter
     - simplifier
@@ -70,8 +72,22 @@ engine:
     - lua_filter@w2c_filter
     - uniquifier
     - lua_filter@drop_duplicate_filter
+    # 上下文词频：按上一个上屏词，对同码候选重排
+    - lua_filter@personal_predict_filter
     # - lua_filter@dynamic_freq_filter   # 固定词序；需要动态调频时取消注释
     - lua_filter@secondary_code_filter
+
+# 无感造词：临时词达到阈值后写入的用户词典（lua/user_phrase.lua 通过 Memory API 写入）
+user_dict_set:
+  dictionary: zrm_pinyin.extended
+  prism: zrm_pinyin
+  initial_quality: 1.0
+  enable_completion: false
+  enable_sentence: false
+  enable_user_dict: true
+  user_dict: zrm_auto
+  preedit_format:
+    __include: zrm_pinyin.schema:/translator/preedit_format
 
 custom_phrase:
   dictionary: ""

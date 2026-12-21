@@ -24,6 +24,11 @@ patch:
     - name: prediction
       states: [ 联想关, 联想开 ]
       reset: 1
+    - name: context_freq
+      states: [ 上下文关, 上下文开 ]
+      reset: 1
+  auto_phrase:
+    promote_threshold: 3
   predictor:
     db: predict-zhs.db
     max_candidates: 6

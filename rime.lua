@@ -27,6 +27,7 @@ prediction_guard_processor = require("prediction_guard")
 local personal_predict = require("personal_predict")
 personal_predict_processor = personal_predict.processor
 personal_predict_translator = personal_predict.translator
+personal_predict_filter = personal_predict.context_filter
 local user_phrase = require("user_phrase")
 user_phrase_processor = user_phrase.processor
 user_phrase_translator = user_phrase.translator

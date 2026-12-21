@@ -3,6 +3,8 @@
 -- 按空格/回车或数字选中某个分类后，自动把输入补成对应的 `/代码`，再显示该分类的符号。
 -- 精确输入已存在的分类代码（如 /fh）时仍由 Rime 原生 punctuator 直接显示符号。
 
+local user_phrase = require("user_phrase")
+
 local M = {}
 
 local entries = {}
@@ -71,6 +73,21 @@ function translator.func(input, seg, env)
     if prefix == nil then return end
     -- 精确匹配交给原生 punctuator；对于单字母前缀（如 /f、/j），
     -- 仍然提示更长的分类代码，方便发现 /fh、/jt 等入口。
+    -- 单独输入 / 时，第一个候选给可打印的 / 本身
+    if prefix == "" then
+        local full_shape = env.engine.context:get_option("full_shape")
+        local cand = Candidate(
+            "symbol_slash",
+            seg.start,
+            seg._end,
+            full_shape and "／" or "/",
+            full_shape and "〔全角〕" or "〔半角〕")
+        yield(cand)
+    end
+    -- 临时词操作入口放在 / 分类提示最前面
+    if user_phrase.yield_temp_hints then
+        user_phrase.yield_temp_hints(env.engine.context.input, seg)
+    end
     local allow_longer = (exact[prefix] and #prefix == 1)
     if exact[prefix] and not allow_longer then return end
     for _, e in ipairs(entries) do
