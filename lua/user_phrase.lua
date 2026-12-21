@@ -107,6 +107,9 @@ local function proc_start_token()
 end
 
 local function reset_temp_if_new_process()
+    -- 只允许 fcitx5 进程做清理：避免离线脚本/测试用 librime 临时启动时误清空 /dev/shm 里的临时词
+    local comm = read_file("/proc/self/comm")
+    if not comm or not comm:find("fcitx5", 1, true) then return end
     local token = proc_start_token()
     if not token then return end
     if read_file(TEMP_MARK) ~= token then
