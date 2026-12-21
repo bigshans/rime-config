@@ -1,0 +1,12 @@
+---
+name: zrm_pinyin.private
+version: "1.0"
+sort: by_weight
+use_preset_vocabulary: true
+...
+
+自动补全
+霞鹜文楷
+汪汪队
+手选
+临时词

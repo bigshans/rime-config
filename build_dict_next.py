@@ -107,7 +107,8 @@ def build(user_dir: Path, max_per_head=5):
 
     # 自定义/用户词库里的词头始终保留，哪怕不在公用词频表里
     custom_heads = set()
-    for fn in ("zrm_pinyin.custom.dict.yaml", "zrm_pinyin.user.dict.yaml"):
+    for fn in ("zrm_pinyin.custom.dict.yaml", "zrm_pinyin.user.dict.yaml",
+                      "zrm_pinyin.private.dict.yaml"):
         for word, _ in parse_dict_file(user_dir / fn):
             custom_heads.add(word)
 

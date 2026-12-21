@@ -11,9 +11,9 @@
 --   输入 /lsq ：显示「清空所有临时词」候选，选中即清空临时词表。
 --   输入 /lsd ：列出当前临时词，选中即删除该条临时词。
 --   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（无条件，显式操作）。
---   Ctrl+Alt+E：写入真实用户词典 zrm_pinyin.user.dict.yaml（持久），后台重编译词库并热重载。
+--   Ctrl+Alt+E：写入私人词库 zrm_pinyin.private.dict.yaml（持久），后台重编译词库并热重载。
 -- 三种方式都支持：候选高亮时，或刚上屏后 10 秒内。
--- 删除：编辑 zrm_pinyin.user.dict.yaml，或直接重启 fcitx5 清掉临时词。
+-- 删除：编辑 zrm_pinyin.private.dict.yaml，或直接重启 fcitx5 清掉临时词。
 
 local M = {}
 
@@ -200,12 +200,12 @@ local function temp_update_line(old_line, new_line)
     write_file(TEMP_PATH, #lines > 0 and (table.concat(lines, "\n") .. "\n") or "")
 end
 
-local function user_dict_path()
-    return rime_api.get_user_data_dir() .. "/zrm_pinyin.user.dict.yaml"
+local function private_dict_path()
+    return rime_api.get_user_data_dir() .. "/zrm_pinyin.private.dict.yaml"
 end
 
 local function word_exists(word)
-    local f = io.open(user_dict_path(), "r")
+    local f = io.open(private_dict_path(), "r")
     if not f then return false end
     local found = false
     for line in f:lines() do
@@ -222,7 +222,7 @@ local function append_word(word)
     if word_exists(word) then
         return false
     end
-    local path = user_dict_path()
+    local path = private_dict_path()
     local f = io.open(path, "r")
     local needs_nl = false
     if f then

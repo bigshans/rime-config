@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# 快速列出当前临时词，选择若干加入持久词典（zrm_pinyin.user.dict.yaml），然后触发热重载。
+# 快速列出当前临时词，选择若干加入私人词库（zrm_pinyin.private.dict.yaml），然后触发热重载。
 #
 # 用法：
 #   ./promote-temp.sh         交互选择（终端里用 fzf，桌面快捷键/非终端用 kdialog）
 #   ./promote-temp.sh --all   把当前所有临时词加入词典
 #
 # 选中的词会从 /dev/shm/rime-temp-phrases.tsv 中移除，并追加到
-# zrm_pinyin.user.dict.yaml，随后调用 hot-reload.sh。
+# zrm_pinyin.private.dict.yaml，随后调用 hot-reload.sh。
 set -euo pipefail
 
 DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 TEMP="${RIME_TEMP_PHRASE_FILE:-/dev/shm/rime-temp-phrases.tsv}"
-USER_DICT="${RIME_USER_DICT:-$DIR/zrm_pinyin.user.dict.yaml}"
+USER_DICT="${RIME_USER_DICT:-$DIR/zrm_pinyin.private.dict.yaml}"
 
 notify() {
     command -v notify-send >/dev/null 2>&1 || return 0
