@@ -60,7 +60,7 @@ engine:
     - lua_translator@english_limit
     - lua_translator@personal_predict_translator
     - script_translator
-    # 放在末尾：临时自造词优先级最低，已有正常候选时由 uniquifier 自动去重
+    # 临时词：匹配编码时提高 quality 优先显示（带“临时”注释；重复由 uniquifier 去重）
     - lua_translator@user_phrase_translator
   filters:
     # - lua_filter@balance_candidate_filter

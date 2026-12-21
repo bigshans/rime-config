@@ -77,8 +77,11 @@ local function has_cjk(text)
 end
 
 local function norm_code(s)
-    -- 去掉辅助码（; 之后）和空格/标点，只留字母编码
-    return (s or ""):gsub(";.*$", ""):gsub("[^A-Za-z]", ""):lower()
+    -- 去掉每个音节后面的辅助码（`;` + 1~2 个字母，辅助码在词库中固定为 2 个字母）
+    -- 如 lq;dwui;pg -> lqui；lqui;pg -> lqui
+    -- 不能直接截断第一个 `;` 之后，因为光标移动可以把辅助码插在音节中间
+    s = (s or ""):gsub(";%a?%a?", "")
+    return s:gsub("[^A-Za-z]", ""):lower()
 end
 
 -- 候选 comment（形如 ";re,kh,kw"）里的辅助码个数，正常每个汉字一个
@@ -320,7 +323,10 @@ function translator.func(input, seg, env)
     last_input = input
     for _, e in ipairs(load_temp()) do
         if e.code == norm then
-            yield(Candidate("temp_phrase", seg.start, seg._end, e.word, "临时"))
+            local cand = Candidate("temp_phrase", seg.start, seg._end, e.word, "临时")
+            -- 提高 quality，让临时词在匹配编码时排在候选前面（而不是埋在几页之后）
+            cand.quality = 100000000.0
+            yield(cand)
         end
     end
 end
