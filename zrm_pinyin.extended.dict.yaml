@@ -8,6 +8,7 @@ import_tables:
   - zrm_pinyin
   - zrm_pinyin.user
   - zrm_pinyin.private
+  - zrm_pinyin.thuocl
   - zrm_pinyin.poem
   - zrm_pinyin.phrase
   - zrm_pinyin.computer
