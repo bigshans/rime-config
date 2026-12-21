@@ -13,3 +13,6 @@ install.yaml
 personal_predict.tsv
 personal_predict.tsv.tmp
 *.userdb.old/
+
+# 私人词库（个人自造词，不入版本库）
+zrm_pinyin.private.dict.yaml
