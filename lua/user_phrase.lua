@@ -521,6 +521,9 @@ function processor.init(env)
         local sel = nil
         pcall(function() sel = c:get_selected_candidate() end)
         local ctype = (sel and sel.type) or ""
+        local genuine = nil
+        pcall(function() genuine = sel and sel:get_genuine() end)
+        local gtype = (genuine and genuine.type) or ctype
         local len = utf8.len(text) or 0
         local now = os.time()
         local code = norm_code(last_input)
@@ -584,7 +587,7 @@ function processor.init(env)
 
         -- 内联确认拼词
         local hc = hint_count(sel and sel.comment)
-        local assembled = (ctype == "phrase") and hc > 0 and hc < len
+        local assembled = (gtype == "phrase") and hc > 0 and hc < len
 
         if not has_cjk(text) then
             reset_recent()
@@ -611,7 +614,7 @@ function processor.init(env)
         end
         if recent.parts == 1 then
             recent.sentence_ok = (len >= AUTO_MIN_LEN
-                and (ctype == "sentence" or assembled))
+                and (gtype == "sentence" or assembled))
             if len >= 2 then
                 last_commit = { text = text, ts = now, code = last_input, aux = aux_list_to_str(caux) }
             end
