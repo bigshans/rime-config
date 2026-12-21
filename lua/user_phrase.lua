@@ -79,6 +79,65 @@ local function norm_code(s)
     return s:gsub("[^A-Za-z]", ""):lower()
 end
 
+-- ===== 编码兜底：按字反查主码 =====
+-- 联想上屏/整词上屏等场景拿不到真实输入串，编码会缺失或错位（如 鱼鱼 记成 yuu），
+-- 反查词库给每个字补一个 2 字母双拼主码，保证编码长度始终是 2×字数。
+local char_main_cache = {}
+local function char_main_codes(ch)
+    local cached = char_main_cache[ch]
+    if cached then return cached end
+    local list = {}
+    pcall(function()
+        local code_str = db.openLookup("zrm_pinyin.extended"):lookup(ch)
+        if code_str and code_str ~= "" then
+            for tok in code_str:gmatch("%S+") do
+                local main = tok:match("^([a-z]+)")
+                if main and #main == 2 and list[#list + 1] ~= main then
+                    list[#list + 1] = main
+                end
+            end
+        end
+    end)
+    char_main_cache[ch] = list
+    return list
+end
+
+-- 根据词反查编码；hint 已知时优先取与 hint 对应位置一致的主码
+local function derive_code(word, hint)
+    local chars = {}
+    for _, cp in utf8.codes(word) do
+        chars[#chars + 1] = utf8.char(cp)
+    end
+    if #chars < 1 then return nil end
+    local out = {}
+    for i, ch in ipairs(chars) do
+        local h = hint and hint:sub(2 * i - 1, 2 * i) or ""
+        if #h ~= 2 then h = nil end
+        local list = char_main_codes(ch)
+        local picked = nil
+        if h then
+            for _, m in ipairs(list) do
+                if m == h then picked = m break end
+            end
+        end
+        if not picked then picked = list[1] end
+        if not picked then return nil end
+        out[#out + 1] = picked
+    end
+    return table.concat(out)
+end
+
+-- 规范化编码：不是「每字 2 字母」就按字反查修正（修不好则保留原样）
+local function sanitize_code(code, word)
+    code = norm_code(code)
+    local n = utf8.len(word or "") or 0
+    if n < 1 then return code end
+    if #code == 2 * n then return code end
+    local derived = derive_code(word, code)
+    if derived and #derived == 2 * n then return derived end
+    return code
+end
+
 -- 从候选 comment（形如 ";dw,pg"）提取逐字辅助码列表；个数需与字数一致，否则视为未知
 local function candidate_aux_list(sel, text)
     local comment = (sel and sel.comment) or ""
@@ -127,7 +186,8 @@ local function parse_temp_line(line)
     if aux == "" then aux = nil end
     local count = tonumber(fields[4] or "") or 1
     if count < 1 then count = 1 end
-    return { code = code:lower(), word = word, aux = aux, count = count }
+    -- 旧数据里的畸形编码（长度不等于 2×字数）读入时自动修正
+    return { code = sanitize_code(code, word), word = word, aux = aux, count = count }
 end
 
 local function load_temp()
@@ -183,7 +243,7 @@ local function clear_temp_words()
 end
 
 local function temp_add_or_inc(code, word, aux, delta)
-    code = norm_code(code)
+    code = sanitize_code(code, word)
     if code == "" then return "nocode" end
     local list = load_temp()
     local found = nil
@@ -535,7 +595,7 @@ function processor.init(env)
             reset_recent()
             last_commit = nil
             local status = promote_word(env, word,
-                entry and entry.code or norm_code(last_input),
+                entry and entry.code or sanitize_code(last_input, word),
                 entry and entry.aux or nil)
             if status == "ok" then
                 temp_remove_word(word)
@@ -583,6 +643,20 @@ function processor.init(env)
                 last_commit = { text = text, ts = now, code = entry.code, aux = entry.aux }
                 return
             end
+        end
+
+        -- 联想/预测上屏：没有对应的输入串，不能用残留的 last_input 当编码
+        -- （否则会记下 yuu、lnuiclnuic 这类畸形编码，临时词永远匹配不上）
+        if ctype == "prediction" or gtype == "prediction" then
+            reset_recent()
+            local paux = candidate_aux_list(sel, text)
+            if len >= 2 and has_cjk(text) then
+                -- 编码留空：手动 Ctrl+Alt+Q 收录时按字反查
+                last_commit = { text = text, ts = now, code = "", aux = aux_list_to_str(paux) }
+            else
+                last_commit = nil
+            end
+            return
         end
 
         -- 内联确认拼词
@@ -751,7 +825,7 @@ function processor.func(key, env)
             notify("临时词保存失败：" .. text)
         end
     else
-        local status = promote_word(env, text, norm_code(code), aux)
+        local status = promote_word(env, text, sanitize_code(code, text), aux)
         if status == "ok" then
             temp_remove_word(text)
             notify("已添加自造词：" .. text .. "（即时生效）")
