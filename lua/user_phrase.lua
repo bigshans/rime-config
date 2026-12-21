@@ -382,7 +382,13 @@ function processor.init(env)
         end
         if code == "" then return end
 
-        -- 连续上屏拼接：不限时间，逐字/逐词/「多字+单字」都能拼（如 临时 + 词 → 临时词）
+        -- 连续上屏拼接：
+        --   - 单字提交：继续拼到当前缓冲（如 临时 + 词 → 临时词、逐字手选 你+哈+哦）
+        --   - 多字提交：视为一个新的词边界，先把上一个缓冲定稿（保留已写入的条目），
+        --     再开新缓冲；避免「刘氏」后面接着打「是我」时把「刘氏」覆盖掉
+        if len > 1 and recent.parts > 0 then
+            reset_recent()
+        end
         if len > STITCH_MAX or recent.chars + len > STITCH_MAX then
             reset_recent()
         end
