@@ -1,6 +1,7 @@
 -- 自造词：
 --   临时词（自动）：只收录“词库里没有的组合词”——上屏候选 type == "sentence" 且 2~4 字，
---        记入 /dev/shm/rime-temp-phrases.tsv（tmpfs），下次同一编码可再候选（标“临时”）；
+--        记入 /dev/shm/rime-temp-phrases.tsv（tmpfs，格式 编码<TAB>词<TAB>逐字辅助码），
+--        匹配时按正常词库规则：支持主码全码/前缀补全，也支持任意音节的辅助码校验（前缀匹配）；标“临时”。
 --        不编译词库、立即生效；重启系统或 fcitx5 进程重启后自动清空
 --        （用 /proc/self/stat 的 pid+启动时间戳判断）。
 --        普通词库词（type 为 phrase/completion/user_phrase）不会进临时表。
@@ -22,12 +23,13 @@ local last_input = ""
 local commit_conn = nil
 -- 连续上屏拼接（手选组词）：每次上屏的中文部分依次拼起来，不限时间，最多 4 字
 -- 只把“当前最新结果”写入临时表：前缀行会被下一步覆盖，不留下半截词
-local recent = { text = "", code = "", chars = 0, parts = 0, sentence_ok = false, saved = nil }
+local recent = { text = "", code = "", chars = 0, parts = 0, sentence_ok = false, saved = nil, aux = {}, aux_ok = true }
 local STITCH_MAX = 4 -- 最多拼接的字数
 
 local function reset_recent()
     recent.text, recent.code, recent.chars, recent.parts = "", "", 0, 0
     recent.sentence_ok, recent.saved = false, nil
+    recent.aux, recent.aux_ok = {}, true
 end
 
 local function read_file(path)
@@ -84,6 +86,61 @@ local function norm_code(s)
     return s:gsub("[^A-Za-z]", ""):lower()
 end
 
+-- 从候选 comment（形如 ";dw,pg"）提取逐字辅助码列表；个数需与字数一致，否则视为未知
+local function candidate_aux_list(sel, text)
+    local comment = (sel and sel.comment) or ""
+    if comment:sub(1, 1) ~= ";" then return nil end
+    local list = {}
+    for part in comment:sub(2):gmatch("[^,]+") do
+        list[#list + 1] = part
+    end
+    local len = utf8.len(text) or 0
+    if #list ~= len or #list == 0 then return nil end
+    return list
+end
+
+local function aux_list_to_str(list)
+    if not list or #list == 0 then return nil end
+    return table.concat(list, ",")
+end
+
+local function parse_aux_str(s)
+    if not s or s == "" then return nil end
+    local list = {}
+    for part in s:gmatch("[^,]+") do list[#list + 1] = part end
+    return list
+end
+
+-- 解析输入为：主码字母串 in_main、每个音节的辅助码 in_aux[idx]
+-- 主码每音节 2 字母；`;` 后的 1~2 个字母是当前音节的辅助码（支持光标插到音节中间）
+local function parse_query(raw)
+    local s = (raw or ""):lower():gsub("[^a-z;]", "")
+    local main = {}
+    local aux = {}
+    local i = 1
+    while i <= #s do
+        local ch = s:sub(i, i)
+        if ch == ";" then
+            local idx = math.ceil(#main / 2)
+            if idx < 1 then idx = 1 end
+            local j = i + 1
+            local a = ""
+            while j <= #s and #a < 2 and s:sub(j, j) ~= ";" do
+                a = a .. s:sub(j, j)
+                j = j + 1
+            end
+            if a ~= "" then
+                aux[idx] = (aux[idx] or "") .. a
+            end
+            i = j
+        else
+            main[#main + 1] = ch
+            i = i + 1
+        end
+    end
+    return table.concat(main), aux
+end
+
 -- 候选 comment（形如 ";re,kh,kw"）里的辅助码个数，正常每个汉字一个
 local function hint_count(comment)
     if not comment or comment:sub(1, 1) ~= ";" then return 0 end
@@ -126,9 +183,12 @@ local function load_temp()
     local data = read_file(TEMP_PATH)
     if not data then return list end
     for line in data:gmatch("[^\n]+") do
-        local code, word = line:match("^([A-Za-z]+)\t(.+)$")
-        if code and word then
-            list[#list + 1] = { code = code:lower(), word = word }
+        local code, rest = line:match("^([A-Za-z]+)\t(.+)$")
+        if code and rest then
+            local word, aux = rest:match("^([^\t]+)\t?(.*)$")
+            if word and word ~= "" then
+                list[#list + 1] = { code = code:lower(), word = word, aux = (aux ~= "" and aux or nil) }
+            end
         end
     end
     return list
@@ -149,7 +209,8 @@ local function temp_remove_word(word)
     local data = read_file(TEMP_PATH) or ""
     local out = {}
     for line in data:gmatch("[^\n]+") do
-        local code, w = line:match("^([A-Za-z]+)\t(.+)$")
+        local rest = line:match("^[A-Za-z]+\t(.+)$")
+        local w = rest and rest:match("^([^\t]+)")
         if not (w == word) then out[#out + 1] = line end
     end
     write_file(TEMP_PATH, #out > 0 and (table.concat(out, "\n") .. "\n") or "")
@@ -169,13 +230,15 @@ local function temp_exists(code, word)
     return false
 end
 
-local function save_temp(code, word)
+local function save_temp(code, word, aux)
     code = norm_code(code)
     if code == "" then return "nocode" end
     if temp_exists(code, word) then return "exists" end
     local data = read_file(TEMP_PATH) or ""
     if data ~= "" and data:sub(-1) ~= "\n" then data = data .. "\n" end
-    if not write_file(TEMP_PATH, data .. code .. "\t" .. word .. "\n") then
+    local line = code .. "\t" .. word
+    if aux and aux ~= "" then line = line .. "\t" .. aux end
+    if not write_file(TEMP_PATH, data .. line .. "\n") then
         return "error"
     end
     return "added"
@@ -317,16 +380,39 @@ function translator.func(input, seg, env)
         return
     end
 
-    local norm = norm_code(input)
-    if norm == "" then return end
+    local in_main, in_aux = parse_query(raw)
+    if in_main == "" then return end
     -- translator 在按键处理、context 更新之后才被调用，这里的 input 才是最新编码
-    last_input = input
+    last_input = raw
     for _, e in ipairs(load_temp()) do
-        if e.code == norm then
-            local cand = Candidate("temp_phrase", seg.start, seg._end, e.word, "临时")
-            -- 提高 quality，让临时词在匹配编码时排在候选前面（而不是埋在几页之后）
-            cand.quality = 100000000.0
-            yield(cand)
+        -- 主码匹配：完全相等，或前缀补全（至少 2 个字母，类似正常词库的 enable_completion）
+        local exact = (e.code == in_main)
+        local matched = exact
+        if not matched and #in_main >= 2 and e.code:sub(1, #in_main) == in_main then
+            matched = true
+        end
+        if matched then
+            -- 辅助码校验：词条存有完整逐字辅助码时，输入里带上的辅助码要做前缀匹配
+            local aux_ok = true
+            local aux_list = parse_aux_str(e.aux)
+            if aux_list and #e.code % 2 == 0 and #aux_list == #e.code / 2 then
+                for idx, ia in pairs(in_aux) do
+                    local sa = aux_list[idx]
+                    if sa and sa ~= "" then
+                        ia = ia:lower()
+                        if sa:lower():sub(1, #ia) ~= ia then
+                            aux_ok = false
+                            break
+                        end
+                    end
+                end
+            end
+            if aux_ok then
+                local cand = Candidate("temp_phrase", seg.start, seg._end, e.word, "临时")
+                -- 精确匹配排在前面，补全靠后（正常词库也差不多这种层次）
+                cand.quality = exact and 2.001 or 1.67
+                yield(cand)
+            end
         end
     end
 end
@@ -402,25 +488,42 @@ function processor.init(env)
         recent.code = recent.code .. code
         recent.chars = recent.chars + len
         recent.parts = recent.parts + 1
+        -- 累积逐字辅助码（来自候选 comment，如 ;dw,pg）
+        local caux = candidate_aux_list(sel, text)
+        if recent.aux_ok then
+            if caux then
+                for _, a in ipairs(caux) do
+                    recent.aux[#recent.aux + 1] = a
+                end
+            else
+                recent.aux_ok = false
+                recent.aux = {}
+            end
+        end
         if recent.parts == 1 then
             recent.sentence_ok = (len >= AUTO_MIN_LEN and len <= AUTO_MAX_LEN
                 and (AUTO_TYPES[ctype] or assembled))
             if len >= 2 then
-                last_commit = { text = text, ts = now, code = last_input }
+                last_commit = { text = text, ts = now, code = last_input, aux = aux_list_to_str(caux) }
             end
         end
 
         -- 只保存当前最新拼接结果：如果后面继续拼更长的词，上一步的前缀行会被覆盖
         local eligible = (recent.parts >= 2) or recent.sentence_ok
         local new_line = nil
+        local new_aux = nil
         if eligible and recent.chars >= AUTO_MIN_LEN and recent.chars <= STITCH_MAX then
             new_line = recent.code .. "\t" .. recent.text
+            if recent.aux_ok and #recent.aux == recent.chars then
+                new_aux = table.concat(recent.aux, ",")
+                new_line = new_line .. "\t" .. new_aux
+            end
         end
         if new_line ~= recent.saved then
             temp_update_line(recent.saved, new_line)
             recent.saved = new_line
             if new_line then
-                last_commit = { text = recent.text, ts = now, code = recent.code }
+                last_commit = { text = recent.text, ts = now, code = recent.code, aux = new_aux }
             end
         end
     end)
@@ -488,14 +591,16 @@ function processor.func(key, env)
     if not is_add and not is_temp then return 2 end
 
     local composing = (ctx.input ~= "" and ctx:has_menu())
-    local text, code = nil, nil
+    local text, code, aux = nil, nil, nil
     if composing then
         local cand = ctx:get_selected_candidate()
         if cand then text = cand.text end
         code = norm_code(ctx.input)
+        if cand then aux = aux_list_to_str(candidate_aux_list(cand, cand.text or "")) end
     elseif last_commit and (os.time() - last_commit.ts) <= 10 then
         text = last_commit.text
         code = norm_code(last_commit.code)
+        aux = last_commit.aux
     end
 
     if not text then
@@ -509,7 +614,7 @@ function processor.func(key, env)
     end
 
     if is_temp then
-        local status = save_temp(code, text)
+        local status = save_temp(code, text, aux)
         if status == "added" then
             notify("已临时添加（重启后失效）：" .. text .. " → " .. norm_code(code))
         elseif status == "exists" then
