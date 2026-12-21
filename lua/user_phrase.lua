@@ -9,6 +9,7 @@
 --   输入 /lsc ：列出当前临时词作为候选，选中即写入持久词典并热重载；
 --        输入 /、/l 、/ls 时也会出现 「临时词 [/lsc]」 提示入口。
 --   输入 /lsq ：显示「清空所有临时词」候选，选中即清空临时词表。
+--   输入 /lsd ：列出当前临时词，选中即删除该条临时词。
 --   Ctrl+Alt+Q：手动补录/固定当前选中的候选词到临时词表（无条件，显式操作）。
 --   Ctrl+Alt+E：写入真实用户词典 zrm_pinyin.user.dict.yaml（持久），后台重编译词库并热重载。
 -- 三种方式都支持：候选高亮时，或刚上屏后 10 秒内。
@@ -258,6 +259,20 @@ function translator.init(env)
 end
 function translator.func(input, seg, env)
     local raw = env.engine.context.input or ""
+    -- /lsd：列出临时词，选中即删除单个临时词
+    if raw == "/lsd" then
+        local words = temp_word_list()
+        if #words == 0 then
+            yield(Candidate("temp_info", seg.start, seg._end, "（没有临时词）", ""))
+        else
+            for _, e in ipairs(words) do
+                local cand = Candidate("temp_delete", seg.start, seg._end, e.word, "删除")
+                cand.quality = 2.0
+                yield(cand)
+            end
+        end
+        return
+    end
     -- /lsq：清空所有临时词
     if raw == "/lsq" then
         local n = #temp_word_list()
@@ -345,6 +360,13 @@ function processor.init(env)
             notify("已清空 " .. n .. " 个临时词")
             return
         end
+        if ctype == "temp_delete" then
+            temp_remove_word(text)
+            reset_recent()
+            last_commit = nil
+            notify("已删除临时词：" .. text)
+            return
+        end
 
         -- 内联确认拼词（如 临时 + 词 同一次编码）：最后只发一次提交，type 为 phrase，
         -- 但 comment 只有最后一段的辅助码（个数少于字数）≠ 真正的词库词
@@ -427,6 +449,13 @@ function processor.func(key, env)
                     local n = clear_temp_words()
                     last_commit = nil
                     notify("已清空 " .. n .. " 个临时词")
+                    ctx:clear()
+                    return 1
+                elseif cand and cand.type == "temp_delete" then
+                    temp_remove_word(cand.text)
+                    reset_recent()
+                    last_commit = nil
+                    notify("已删除临时词：" .. cand.text)
                     ctx:clear()
                     return 1
                 elseif cand and cand.type == "temp_info" then
