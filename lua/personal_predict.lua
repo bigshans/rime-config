@@ -19,6 +19,7 @@ local state = {
     busy = false,
     dirty = 0,
     last_save = 0,
+    undo = nil,
 }
 
 local function cfg_num(config, key, default)
@@ -205,18 +206,32 @@ function processor.init(env)
         local selected = ctx:get_selected_candidate()
         local is_prediction = selected ~= nil and selected.type == "prediction"
         local now = os.time()
+        -- 记录本次上屏前的状态，供紧接着的退格删除回滚
+        local u = {
+            ts = now,
+            prev_text = state.last_text,
+            prev_time = state.last_time,
+            prev_head = state.current_head,
+            learned = false,
+        }
         if is_cjk_word(text) and (utf8.len(text) or 999) <= env.max_learn_len then
             local prev = state.last_text
             if prev and (now - state.last_time) <= env.max_interval then
                 state.personal[prev] = state.personal[prev] or {}
                 local rec = state.personal[prev][text]
+                local old = nil
                 local s = 0
                 if rec then
+                    old = { s = rec.s, t = rec.t }
                     s = decay(rec.s, now - rec.t, env.half_life)
                 end
                 s = s + 1
                 if s > 60 then s = 60 end
                 state.personal[prev][text] = { s = s, t = now }
+                u.learned = true
+                u.head = prev
+                u.word = text
+                u.old = old
                 state.dirty = state.dirty + 1
                 if state.dirty >= 10 or now - state.last_save >= 5 then
                     save_personal(env, now)
@@ -233,6 +248,7 @@ function processor.init(env)
             state.last_time = now
             state.pending = false
         end
+        state.undo = u
     end)
 
     state.update_connection = engine.context.update_notifier:connect(function(ctx)
@@ -279,6 +295,35 @@ end
 
 function processor.func(key, env)
     return 2 -- kNoop
+end
+
+-- 退格删除刚上屏的字：撤销上次上屏的学习记录与上下文
+function M.rollback_last_commit()
+    local u = state.undo
+    state.undo = nil
+    if not u then return end
+    if u.learned and u.head then
+        local nexts = state.personal[u.head]
+        if nexts then
+            if u.old then
+                nexts[u.word] = u.old
+            else
+                nexts[u.word] = nil
+            end
+            if next(nexts) == nil then
+                state.personal[u.head] = nil
+            end
+            state.dirty = state.dirty + 1
+        end
+    end
+    state.last_text = u.prev_text
+    state.last_time = u.prev_time or 0
+    state.current_head = u.prev_head
+    state.pending = false
+    state.consumed = true
+    if state.env and state.dirty > 0 then
+        save_personal(state.env, os.time())
+    end
 end
 
 function processor.fini(env)

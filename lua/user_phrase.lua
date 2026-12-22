@@ -9,7 +9,7 @@
 --   或连续手选单字拼接累计 2~4 字。
 -- 手动操作：
 --   Ctrl+Alt+Q：把当前候选/刚上屏词加入临时词
---   Ctrl+Alt+E：立即升级写入 zrm_auto 用户词典（持久、即时生效）
+--   Ctrl+Alt+E：把当前候选/刚上屏词写入私人词库 zrm_pinyin.private.dict.yaml（持久），后台重编并热重载
 --   /lsc、/lsq、/lsd：列出升级/清空临时词、删除单个临时词
 
 local M = {}
@@ -19,6 +19,9 @@ local db = require('db')
 local last_commit = nil
 local last_input = ""
 local commit_conn = nil
+-- 上屏后紧接着退格删除（应用删掉刚上屏的字）：回滚这次上屏造成的临时词/拼接副作用
+local undo = nil
+local UNDO_WINDOW = 10 -- 秒
 -- 连续上屏拼接（手选组词）：每次上屏的中文部分依次拼起来，最多 4 字
 local recent = { text = "", code = "", chars = 0, parts = 0, sentence_ok = false, saved = nil, aux = {}, aux_ok = true }
 local AUTO_MIN_LEN = 2
@@ -280,6 +283,27 @@ local function temp_set_count(word, count)
     return false
 end
 
+-- 回滚一次计数 +1；计数降到 0 及以下时删除该临时词
+local function temp_undo_inc(word)
+    if not word then return end
+    local list = load_temp()
+    local out = {}
+    local changed = false
+    for _, e in ipairs(list) do
+        if e.word == word then
+            changed = true
+            local c = (e.count or 1) - 1
+            if c > 0 then
+                e.count = c
+                out[#out + 1] = e
+            end
+        else
+            out[#out + 1] = e
+        end
+    end
+    if changed then save_temp_list(out) end
+end
+
 local function reset_temp_if_new_process()
     -- 只允许 fcitx5 进程做清理：避免离线脚本/测试用 librime 临时启动时误清空 /dev/shm 里的临时词
     local comm = read_file("/proc/self/comm")
@@ -311,6 +335,50 @@ local function notify(msg)
     msg = tostring(msg):gsub("[%c]+", " ")
     os.execute("notify-send -a fcitx5 -t 1500 " .. sh_quote("Rime 自造词")
         .. " " .. sh_quote(msg) .. " >/dev/null 2>&1 &")
+end
+
+-- ===== 私人词库（zrm_pinyin.private.dict.yaml）=====
+-- 供 Ctrl+Alt+E 手动加入：写入文本词库后触发后台重编并热重载
+local function private_dict_path()
+    return rime_api.get_user_data_dir() .. "/zrm_pinyin.private.dict.yaml"
+end
+
+local function word_in_private_dict(word)
+    local f = io.open(private_dict_path(), "r")
+    if not f then return false end
+    local found = false
+    for line in f:lines() do
+        local w = line:match("^([^\t]+)")
+        if w == word then
+            found = true
+            break
+        end
+    end
+    f:close()
+    return found
+end
+
+local function append_private_word(word)
+    if word_in_private_dict(word) then return false end
+    local path = private_dict_path()
+    local needs_nl = false
+    local f = io.open(path, "r")
+    if f then
+        local data = f:read("*a")
+        f:close()
+        needs_nl = #data > 0 and data:sub(-1) ~= "\n"
+    end
+    local out = io.open(path, "a")
+    if not out then return false end
+    if needs_nl then out:write("\n") end
+    out:write(word, "\n")
+    out:close()
+    return true
+end
+
+local function trigger_hot_reload()
+    local script = rime_api.get_user_data_dir() .. "/hot-reload.sh"
+    os.execute("nohup '" .. script .. "' >/dev/null 2>&1 &")
 end
 
 -- ===== 词库存在性 Bloom 过滤器 =====
@@ -425,10 +493,59 @@ local function promote_word(env, word, code_letters, aux)
     return "fail"
 end
 
+-- 回滚升级：把刚写入 zrm_auto 的词标记为删除（userdb 里 commits<0 即删除）
+local function demote_word(env, word, code_letters, aux)
+    if not env or not env.user_dict or not word or word == "" then return false end
+    local aux_list = nil
+    if type(aux) == "string" and aux ~= "" then
+        aux_list = parse_aux_str(aux)
+    elseif type(aux) == "table" then
+        aux_list = aux
+    end
+    local dict_code = build_dict_code(code_letters or "", word, aux_list)
+    if not dict_code then return false end
+    local ok, res = pcall(function()
+        local e = DictEntry()
+        e.text = word
+        e.weight = 1
+        e.custom_code = dict_code
+        return env.user_dict:update_userdict(e, -1, "")
+    end)
+    return ok and res == true
+end
+
 local function promote_threshold(config)
     local ok, v = pcall(function() return config:get_int("auto_phrase/promote_threshold") end)
     if ok and type(v) == "number" and v >= 1 then return math.floor(v) end
     return PROMOTE_THRESHOLD_DEFAULT
+end
+
+-- 退格删除刚上屏的字：回滚临时词计数/收录/升级与连续拼接
+local function rollback_last_commit(env)
+    local u = undo
+    undo = nil
+    if not u then return end
+    reset_recent()
+    last_commit = nil
+    if u.kind == "temp_auto" then
+        temp_undo_inc(u.word)
+    elseif u.kind == "temp_phrase" then
+        if u.promoted then
+            if u.promote_status == "ok" then
+                demote_word(env, u.word, u.code, u.aux)
+            end
+            temp_add_or_inc(u.code, u.word, u.aux, u.prev_count or 1)
+        elseif (u.prev_count or 0) <= 0 then
+            temp_remove_word(u.word)
+        else
+            temp_set_count(u.word, u.prev_count)
+        end
+    end
+    -- 同步回滚个人联想学习/上下文
+    local ok, pp = pcall(require, "personal_predict")
+    if ok and pp and pp.rollback_last_commit then
+        pp.rollback_last_commit()
+    end
 end
 
 -- 供 symbol_hint_translator 调用：/ 菜单里列出临时词操作入口
@@ -590,6 +707,7 @@ function processor.init(env)
 
         -- /lsc 菜单选中临时词：强制升级为持久词
         if ctype == "temp_promote" then
+            undo = nil
             local word = text
             local entry = temp_find(word)
             reset_recent()
@@ -609,12 +727,14 @@ function processor.init(env)
             return
         end
         if ctype == "temp_clear" then
+            undo = nil
             local n = clear_temp_words()
             last_commit = nil
             notify("已清空 " .. n .. " 个临时词")
             return
         end
         if ctype == "temp_delete" then
+            undo = nil
             temp_remove_word(text)
             reset_recent()
             last_commit = nil
@@ -626,13 +746,21 @@ function processor.init(env)
         if ctype == "temp_phrase" then
             local entry = temp_find(text)
             if entry then
-                local count = (entry.count or 1) + 1
+                local prev_count = entry.count or 1
+                local count = prev_count + 1
+                undo = { ts = now, kind = "temp_phrase", word = text,
+                    prev_count = prev_count, code = entry.code, aux = entry.aux,
+                    promoted = false, promote_status = nil }
                 if count >= env.threshold then
                     local status = promote_word(env, text, entry.code, entry.aux)
                     if status == "ok" then
                         temp_remove_word(text)
+                        undo.promoted = true
+                        undo.promote_status = "ok"
                     elseif status == "exists" then
                         temp_remove_word(text)
+                        undo.promoted = true
+                        undo.promote_status = "exists"
                     else
                         temp_set_count(text, count)
                     end
@@ -649,6 +777,7 @@ function processor.init(env)
         -- （否则会记下 yuu、lnuiclnuic 这类畸形编码，临时词永远匹配不上）
         if ctype == "prediction" or gtype == "prediction" then
             reset_recent()
+            undo = { ts = now, kind = "none" }
             local paux = candidate_aux_list(sel, text)
             if len >= 2 and has_cjk(text) then
                 -- 编码留空：手动 Ctrl+Alt+Q 收录时按字反查
@@ -665,11 +794,16 @@ function processor.init(env)
 
         if not has_cjk(text) then
             reset_recent()
+            undo = nil
             return
         end
-        if code == "" then return end
+        if code == "" then
+            undo = nil
+            return
+        end
 
         -- 连续上屏拼接
+        undo = { ts = now, kind = "none" }
         if len > 1 and recent.parts > 0 then
             reset_recent()
         end
@@ -715,6 +849,7 @@ function processor.init(env)
                 local status = temp_add_or_inc(recent.code, recent.text, new_aux, 1)
                 if status == "added" or status == "inc" then
                     recent.temp_word = recent.text
+                    undo = { ts = now, kind = "temp_auto", word = recent.text }
                 end
             end
             recent.saved = new_key
@@ -728,6 +863,23 @@ end
 function processor.func(key, env)
     if key:release() then return 2 end
     local ctx = env.engine.context
+    local kc = key.keycode
+
+    -- 退格删除刚上屏的字：输入为空且没有拼写时，退格会交给应用删掉前一个字，
+    -- 此时回滚上一次上屏的临时词计数/拼接与个人联想学习
+    if undo then
+        if kc == 0xff08 then -- BackSpace
+            local comp = ctx.composition
+            if (ctx.input or "") == "" and (not comp or comp:empty())
+                and (os.time() - undo.ts) <= UNDO_WINDOW then
+                rollback_last_commit(env)
+            end
+        elseif not ((kc >= 0xffe1 and kc <= 0xffee) or kc == 0xff7f) then
+            -- 其它按键（字母/方向/回车等）视为已离开“刚上屏”状态
+            undo = nil
+        end
+    end
+
     if ctx.input and ctx.input ~= "" then
         last_input = ctx.input
     end
@@ -781,7 +933,6 @@ function processor.func(key, env)
         end
     end
 
-    local kc = key.keycode
     local mods = key:ctrl() and key:alt() and not key:shift() and not key:super()
     local is_add = mods and (kc == 0x65 or kc == 0x45)   -- Ctrl+Alt+E：直接持久添加
     local is_temp = mods and (kc == 0x71 or kc == 0x51)  -- Ctrl+Alt+Q：加入临时词
@@ -825,15 +976,18 @@ function processor.func(key, env)
             notify("临时词保存失败：" .. text)
         end
     else
-        local status = promote_word(env, text, sanitize_code(code, text), aux)
-        if status == "ok" then
+        if word_in_private_dict(text) then
             temp_remove_word(text)
-            notify("已添加自造词：" .. text .. "（即时生效）")
-        elseif status == "exists" then
+            notify("私人词库已有：" .. text)
+        elseif word_in_dict_bloom(text) then
             temp_remove_word(text)
             notify("词库已有，不再重复收录：" .. text)
+        elseif append_private_word(text) then
+            temp_remove_word(text)
+            trigger_hot_reload()
+            notify("已加入私人词库：" .. text .. "（正在重编词库）")
         else
-            notify("添加自造词失败：" .. text)
+            notify("加入私人词库失败：" .. text)
         end
     end
     last_commit = nil
